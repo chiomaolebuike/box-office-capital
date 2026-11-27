@@ -43,7 +43,7 @@ One cost $750K and another cost $250M. Every one of them still had to persuade s
 
 ### Prologue: Follow the Money
 
-The analysis is framed with a film **value chain** (from development to exhibition to windows and library) and a **MECE profit tree**.
+The analysis is framed with a film **value chain** (development → production → post-production → distribution and marketing → exhibition → windows and library) and a **MECE profit tree**.
 
 The data covers the two largest branches: **production budget** and **theatrical gross**. So the project tests the first and riskiest question for any film bet: *does the box office alone earn back what the film cost to make?* Pre-sales, tax rebates, streaming and library income are treated as upside and discussed but not modelled.
 
@@ -97,7 +97,7 @@ The data covers the two largest branches: **production budget** and **theatrical
 - **VS Code** with the Python and Jupyter extensions: development environment
 - **Power BI**: dashboard
 - **Git and GitHub**: version control
-- **Canva**: cover design
+- **Canva**: cover and LinkedIn carousel design
 
 ### Repository Structure
 
@@ -148,6 +148,8 @@ python src/download_data.py
 
 ### Credits
 
-**Written and directed by Chioma Olebuike**
+**Written and directed by Chioma Olebuike**, final-year BSc Computer Science and Business Computing student, University of Cape Town.
 
-This product uses the TMDB API but is not endorsed or certified by TMDB. Budget data is from *classdata* by Heike Hofmann (CC BY 4.0), sourced from the-numbers.com. Film titles are referenced for analysis only. Charts are original. Cover photo: Image edited by me.
+[LinkedIn](#) · [Portfolio](#)
+
+This product uses the TMDB API but is not endorsed or certified by TMDB. Budget data is from *classdata* by Heike Hofmann (CC BY 4.0), sourced from the-numbers.com. Film titles are referenced for analysis only. Charts are original. Cover photo: _[credit the photographer or source]_.
