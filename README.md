@@ -1,7 +1,3 @@
-<p align="center">
-  <img src="assets/cover.png" alt="The Economics of Cinema — a data story in three acts" width="420">
-</p>
-
 <h1 align="center">The Economics of Cinema</h1>
 <p align="center"><em>What makes a film a good investment?</em></p>
 
