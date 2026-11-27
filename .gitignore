@@ -1,0 +1,4 @@
+
+# Raw data: downloaded, never committed
+economics-of-cinema/data/raw/*
+!economics-of-cinema/data/raw/.gitkeep
