@@ -1,4 +1,8 @@
-### 🎬 Box Office Capital
+<h1 align="center">The Economics of Cinema</h1>
+<p align="center"><em>What makes a film a good investment?</em></p>
+
+
+### Box Office Capital
 
 Every film is a bet placed long before opening night. This project follows the money from greenlight to box office to find out which bets pay off, which ones don't, and whether you can tell the difference in advance.
 
@@ -120,7 +124,7 @@ economics-of-cinema/
 1. Clone the repository and set up the environment:
 
 ```bash
-git clone https://github.com/chiomaolebuike/economics-of-cinema.git
+git clone https://github.com/<your-username>/economics-of-cinema.git
 cd economics-of-cinema
 python -m venv .venv
 .venv\Scripts\activate          # macOS/Linux: source .venv/bin/activate
@@ -140,8 +144,6 @@ python src/download_data.py
 
 ### Credits
 
-**Written and directed by Chioma Olebuike**, final-year BSc Computer Science and Business Computing student, University of Cape Town.
-
-
+**Written and directed by Chioma Olebuike**
 
 This product uses the TMDB API but is not endorsed or certified by TMDB. Budget data is from *classdata* by Heike Hofmann (CC BY 4.0), sourced from the-numbers.com. Film titles are referenced for analysis only. Charts are original. Cover photo: _[credit the photographer or source]_.
