@@ -1,0 +1,19 @@
+# Runs every Monday (and on demand) to check that links in the README and docs still work.
+name: Link check
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"   # Mondays 06:00 UTC (08:00 in Johannesburg)
+  workflow_dispatch:       # adds a "Run workflow" button in the Actions tab
+
+jobs:
+  links:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check links
+        uses: lycheeverse/lychee-action@v2
+        with:
+          args: --no-progress economics-of-cinema/README.md economics-of-cinema/docs/
+          fail: true
