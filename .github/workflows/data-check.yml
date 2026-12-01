@@ -1,0 +1,30 @@
+# Runs only when a pull request changes the processed data.
+# Checks that the cleaned output (src/clean.py) follows the project's data rules.
+name: Data check
+
+on:
+  pull_request:
+    paths:
+      - "economics-of-cinema/data/processed/**"
+      - "economics-of-cinema/src/**"
+      - "economics-of-cinema/scripts/validate_processed.py"
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: economics-of-cinema
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: economics-of-cinema/requirements.txt
+
+      - run: pip install -r requirements.txt
+
+      - name: Validate films_clean.csv
+        run: python scripts/validate_processed.py data/processed/films_clean.csv
