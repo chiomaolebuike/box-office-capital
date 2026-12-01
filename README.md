@@ -1,8 +1,5 @@
-<h1 align="center">The Economics of Cinema</h1>
-<p align="center"><em>What makes a film a good investment?</em></p>
-
-
-### Box Office Capital
+<h1>The Economics of Cinema</h1>
+<p><em>What makes a film a good investment?</em></p>
 
 Every film is a bet placed long before opening night. This project follows the money from greenlight to box office to find out which bets pay off, which ones don't, and whether you can tell the difference in advance.
 
