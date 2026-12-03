@@ -72,12 +72,26 @@ The data covers the two largest branches: **production budget** and **theatrical
 | US CPI (BLS / FRED) | Inflation index | Used to restate all money values in 2026 dollars |
 
 **Data rules**
-- A budget or revenue of `0` means the figure is unknown, not zero, so those rows are excluded.
+- A budget or revenue of `0` or less means the figure is unknown, not zero, so those rows are excluded.
 - Budgets under $10K are excluded, because they are usually values entered in millions by mistake.
 - The Numbers is used as the source of truth for money, and TMDB for film attributes.
 - Films are joined on cleaned title plus release year, and a sample of matches is checked by hand.
 
-> Raw data is **not** committed because of file size and licensing. Run `src/download_data.py` to fetch it.
+**Getting the data**
+
+Raw data is **not** committed because of file size and licensing. Each file goes in `economics-of-cinema/data/raw/` under exactly this name:
+
+| File | Source |
+|---|---|
+| `TMDB_movie_dataset_v11.csv` | Kaggle: Full TMDB Movies Dataset (link above) |
+| `the_numbers_movie_budgets_2022.csv` | `budget` table from the `classdata` package, saved as CSV |
+| `CPIAUCSL.csv` | [FRED: CPIAUCSL](https://fred.stlouisfed.org/series/CPIAUCSL), monthly |
+
+1. **TMDB (manual):** sign in to Kaggle, click **Download** on the dataset page, unzip, and move `TMDB_movie_dataset_v11.csv` into `data/raw/`.
+2. **The Numbers and CPI (script):** run `pip install pyreadr`, then `python -m src.download_data`. The script skips TMDB when the file is already there.
+3. If FRED refuses the download, open the [CPIAUCSL page](https://fred.stlouisfed.org/series/CPIAUCSL), click *Download → CSV*, and save it as `data/raw/CPIAUCSL.csv`.
+
+The script can also fetch TMDB through the Kaggle API if `pip install kaggle` and Kaggle API credentials are set up. Credentials are git-ignored and must never be committed. The Kaggle dataset is updated daily, so the download date is recorded here: _[fill in date]_.
 
 ### Metrics
 
@@ -102,42 +116,64 @@ The data covers the two largest branches: **production budget** and **theatrical
 ### Repository Structure
 
 ```
-economics-of-cinema/
-├── README.md
-├── requirements.txt
-├── .gitignore
-├── assets/                  # cover image and exported charts used in this README
-├── data/
-│   ├── raw/                 # downloaded data (git-ignored)
-│   └── processed/           # cleaned, joined, inflation-adjusted tables
-├── notebooks/
-│   ├── 00_data_cleaning.ipynb
-│   ├── 01_act_i_the_pitch.ipynb
-│   ├── 02_act_ii_the_gamble.ipynb
-│   ├── 03_act_iii_the_return.ipynb
-│   └── 04_epilogue_top_five.ipynb
-├── sql/                     # analysis queries
-├── src/                     # reusable cleaning, joining and modelling code
-├── dashboard/               # Power BI file and screenshots
-└── docs/
-    └── project_brief.pdf
+box-office-capital/
+├── .github/                     # CI workflows, Dependabot, issue and PR templates
+└── economics-of-cinema/
+    ├── README.md
+    ├── requirements.txt
+    ├── pytest.ini
+    ├── assets/                  # cover image and exported charts used in this README
+    ├── data/
+    │   ├── raw/                 # downloaded data (git-ignored)
+    │   └── processed/           # films_clean.csv: cleaned, joined, inflation-adjusted
+    ├── docs/
+    │   └── data_dictionary.md   # every column in films_clean.csv and the data rules
+    ├── notebooks/
+    │   ├── 01_act_i_the_pitch.ipynb
+    │   ├── 02_act_ii_the_gamble.ipynb
+    │   ├── 03_act_iii_the_return.ipynb
+    │   └── 04_epilogue_top_five.ipynb
+    ├── scripts/
+    │   └── validate_processed.py  # checks films_clean.csv against the data rules
+    ├── src/
+    │   ├── download_data.py     # fetches the raw data
+    │   └── clean.py             # raw files → films_clean.csv
+    └── tests/                   # pytest unit tests
 ```
+
+Still to come: `sql/` (analysis queries) and `dashboard/` (Power BI file and screenshots).
 
 ### How to Run
 
-1. Clone the repository and set up the environment:
+1. Clone the repository and set up the environment (Git Bash or PowerShell):
 
 ```bash
-git clone https://github.com/<your-username>/economics-of-cinema.git
-cd economics-of-cinema
+git clone https://github.com/chiomaolebuike/box-office-capital.git
+cd box-office-capital/economics-of-cinema
 python -m venv .venv
-.venv\Scripts\activate          # macOS/Linux: source .venv/bin/activate
+.venv\Scripts\activate          # Git Bash: source .venv/Scripts/activate · macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
-python src/download_data.py
 ```
 
-2. Open the folder in **VS Code**, install the **Python** and **Jupyter** extensions, and choose the `.venv` interpreter as the kernel.
-3. Run the notebooks in `notebooks/` in order, from `00` to `04`.
+2. Get the data and build the clean table. Every command runs from inside `economics-of-cinema/`:
+
+```bash
+pip install pyreadr
+python -m src.download_data      # fetches The Numbers and CPI; TMDB is downloaded by hand (see Data)
+python -m src.clean              # writes data/processed/films_clean.csv
+python scripts/validate_processed.py data/processed/films_clean.csv
+```
+
+`src.clean` prints a row count after each step (loaded, released in window, joined, after each data rule), the match rate to The Numbers and the run time.
+
+3. Run the checks that GitHub Actions runs on every pull request:
+
+```bash
+ruff check .
+pytest
+```
+
+4. Open the folder in **VS Code**, install the **Python** and **Jupyter** extensions, choose the `.venv` interpreter as the kernel, and run the notebooks in `notebooks/` in order, from `01` to `04`.
 
 ### Limitations
 

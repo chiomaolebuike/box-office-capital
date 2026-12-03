@@ -1,8 +1,25 @@
-
 # Raw data: downloaded, never committed
 economics-of-cinema/data/raw/*
 !economics-of-cinema/data/raw/.gitkeep
 
-# Python cache
+# Python
 __pycache__/
-*.pyc
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+.pytest_cache/
+.ruff_cache/
+
+# Secrets: never commit these
+.env
+kaggle.json
+
+# Tableau dashboards that bundle data
+*.twbx
+
+# Editors and OS
+.vscode/
+.DS_Store
+Thumbs.db
+~$*

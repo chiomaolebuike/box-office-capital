@@ -1,0 +1,11 @@
+# Opens pull requests once a week when Python packages or GitHub Actions have updates.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: "/economics-of-cinema"
+    schedule:
+      interval: weekly
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
