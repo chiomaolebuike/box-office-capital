@@ -1,0 +1,5 @@
+pandas>=2.0
+numpy>=1.24
+rapidfuzz>=3.0
+pyreadr>=0.5
+kaggle>=1.6
