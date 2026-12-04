@@ -3,15 +3,17 @@ match_films.py: link The Numbers (money) to TMDB (film attributes) automatically
 
 Pipeline
   1. Normalise titles on both sides (case, accents, "&", leading "The", II -> 2, punctuation).
-  2. Find candidates in three passes, each blocked by release year so it stays fast on 1M rows:
+  2. Find candidates in four passes, each blocked by release year so it stays fast on 1M rows:
        exact      same normalised title, same year
        year_pm1   same normalised title, release years 1 apart (festival vs. wide release)
-       fuzzy      title similarity >= FUZZY_MIN, same year or 1 apart
+       truncated  The Numbers cut a long title short with "…": match on its start
+       fuzzy      title similarity >= FUZZY_MIN, same year or 1 apart (films with no exact hit)
   3. Score every candidate (title similarity, year gap, budget agreement, TMDB vote count).
   4. Enforce one-to-one: best-scoring pairs win; each film is used once on each side.
   5. Sort each match into a band:
-       auto    accept without looking
-       review  borderline: the only rows a person needs to check
+       auto    exact title + same year with no close rival, or a looser match whose
+               budget agrees with The Numbers
+       review  everything else: the only rows a person needs to check
   6. Write matches, unmatched films and a short report.
 
 Usage
@@ -49,7 +51,9 @@ ROMAN = {"ii": "2", "iii": "3", "iv": "4", "vi": "6", "vii": "7", "viii": "8"}
 def normalise(title: str) -> str:
     if not isinstance(title, str):
         return ""
-    t = unicodedata.normalize("NFKD", title).encode("ascii", "ignore").decode()
+    t = re.sub(r"['\u2019\u2018`]", "", title)            # Jones’s / Jones's -> Joness
+    t = re.sub(r"(\u2026|\.\.\.)\s*$", "", t)              # drop a trailing ellipsis
+    t = unicodedata.normalize("NFKD", t).encode("ascii", "ignore").decode()
     t = t.lower().replace("&", " and ")
     t = re.sub(r"[^a-z0-9 ]+", " ", t)
     words = [ROMAN.get(w, w) for w in t.split()]
@@ -98,7 +102,19 @@ def candidates(num: pd.DataFrame, tm: pd.DataFrame) -> pd.DataFrame:
         hit["title_score"] = 100.0
         out.append(hit)
 
-    # pass 3: fuzzy, only for films with no exact-title candidate, within the same or
+    # pass 3: The Numbers cuts long titles short with "…": match on the start of the title
+    trunc = num[num["title"].str.contains(r"(?:\u2026|\.\.\.)\s*$", na=False, regex=True)]
+    by_year_t = {y: g for y, g in tm[["id", "year", "norm"]].groupby("year")}
+    rows = []
+    for nid, year, norm in trunc[["num_id", "year", "norm"]].itertuples(index=False):
+        for y in (year - 1, year, year + 1):
+            g = by_year_t.get(y)
+            if g is not None and len(norm) >= 12:
+                for tid in g.loc[g["norm"].str.startswith(norm), "id"]:
+                    rows.append((nid, tid, 99.0))
+    out.append(pd.DataFrame(rows, columns=["num_id", "id", "title_score"]))
+
+    # pass 4: fuzzy, only for films with no exact-title candidate, within the same or
     # neighbouring year. Pools are built once per year, so this stays fast.
     exact_ids = set(pd.concat(out)["num_id"])
     by_year = {y: (g["norm"].tolist(), g["id"].to_numpy()) for y, g in tm.groupby("year")}
@@ -111,7 +127,8 @@ def candidates(num: pd.DataFrame, tm: pd.DataFrame) -> pd.DataFrame:
             names, ids = [], []
             for y in (year - 1, year, year + 1):
                 if y in by_year:
-                    names += by_year[y][0]; ids += list(by_year[y][1])
+                    names += by_year[y][0]
+                    ids += list(by_year[y][1])
             pools[year] = (names, ids)
         names, ids = pools[year]
         for _, score, idx in process.extract(norm, names, scorer=fuzz.token_sort_ratio,
@@ -146,15 +163,23 @@ def one_to_one(c: pd.DataFrame) -> pd.DataFrame:
     for i, r in zip(c.index, c[["num_id", "id"]].itertuples(index=False)):
         if r.num_id in used_num or r.id in used_tmdb:
             continue
-        used_num.add(r.num_id); used_tmdb.add(r.id); keep.append(i)
+        used_num.add(r.num_id)
+        used_tmdb.add(r.id)
+        keep.append(i)
     m = c.loc[keep].copy()
     # runner-up gap: a close second candidate means the pick is ambiguous
     second = c.groupby("num_id")["score"].apply(lambda s: s.iloc[1] if len(s) > 1 else np.nan)
     m["runner_up_gap"] = (m["score"] - m["num_id"].map(second)).round(1)
-    auto = (m["score"] >= AUTO_SCORE) & (m["budget_check"] != "disagree") & \
-           ~(m["runner_up_gap"] < 5) & \
-           ~((m["match_type"] != "exact") & (m["budget_check"] != "agree"))  # no 2nd piece of evidence
+    unique = ~(m["runner_up_gap"] < 5)            # no close second candidate
+    exact = m["match_type"] == "exact"
+    # Exact title + same year: trust it even if TMDB's budget differs (TMDB budgets are noisy;
+    # The Numbers is the source of truth for money). Anything looser needs the budget to agree.
+    auto = unique & (exact | ((m["score"] >= AUTO_SCORE) & (m["budget_check"] == "agree")))
     m["band"] = np.where(auto, "auto", "review")
+    m["review_reason"] = np.select(
+        [auto, ~unique, m["budget_check"] == "disagree", m["budget_check"] == "no_tmdb_budget"],
+        ["", "close second candidate", "budgets disagree", "no TMDB budget to confirm"],
+        "low score")
     return m
 
 
@@ -166,14 +191,16 @@ def main() -> None:
     ap.add_argument("--min-match-rate", type=float, default=0.0,
                     help="fail (exit 1) if fewer than this share of films match, e.g. 0.8")
     a = ap.parse_args()
-    out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
 
     num, tm = load(a.numbers, a.tmdb)
     m = one_to_one(score(candidates(num, tm), num, tm))
 
     cols = ["num_id", "id", "imdb_id_tmdb", "title_num", "title_tmdb", "year_num", "year_tmdb",
             "budget_num", "budget_tmdb", "domestic_num", "worldwide_num", "match_type",
-            "title_score", "year_diff", "budget_check", "score", "runner_up_gap", "band"]
+            "title_score", "year_diff", "budget_check", "score", "runner_up_gap", "band",
+            "review_reason"]
     m[cols].rename(columns={"id": "tmdb_id", "imdb_id_tmdb": "imdb_id"}) \
         .to_csv(out / "matches.csv", index=False)
     m.loc[m.band == "review", cols].to_csv(out / "matches_to_review.csv", index=False)
