@@ -282,8 +282,9 @@ def suggest_candidates(left: pd.DataFrame, tm: pd.DataFrame, matches: pd.DataFra
     by_year = {y: g for y, g in tm.groupby("year")}
     rows = []
     for f in films.itertuples(index=False):
-        pool = pd.concat([by_year[y] for y in range(f.year - SUGGEST_YEARS, f.year + SUGGEST_YEARS + 1)
-                          if y in by_year])
+        years = [by_year[y] for y in range(f.year - SUGGEST_YEARS, f.year + SUGGEST_YEARS + 1)
+                 if y in by_year]
+        pool = pd.concat(years) if years else tm.iloc[:0]   # no TMDB film near that year
         sim = np.maximum(*(
             (process.cdist([f.norm], names, scorer=fuzz.token_set_ratio)[0]
              + process.cdist([f.norm], names, scorer=fuzz.token_sort_ratio)[0]) / 2
@@ -438,7 +439,7 @@ def audit_sample(matches: pd.DataFrame, seed: int = AUDIT_SEED) -> pd.DataFrame:
         imdb_url=url.fillna(""), verdict="", note="")
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--numbers", required=True)
     ap.add_argument("--tmdb", required=True)
@@ -447,7 +448,7 @@ def main() -> None:
                     help="fail (exit 1) if fewer than this share of films match, e.g. 0.8")
     ap.add_argument("--decisions", default=DECISIONS_FILE,
                     help="hand-check decisions applied last (default: %(default)s)")
-    a = ap.parse_args()
+    a = ap.parse_args(argv)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
 
@@ -468,8 +469,11 @@ def main() -> None:
     if audit.exists():   # never overwrite verdicts someone has filled in
         print(f"Kept existing {audit.name} (delete it to draw a new sample)")
     else:
-        audit_sample(m).to_csv(audit, index=False)
-        print(f"Wrote {audit.name}: 20 automatic matches to check by hand")
+        try:
+            audit_sample(m).to_csv(audit, index=False)
+            print(f"Wrote {audit.name}: 20 automatic matches to check by hand")
+        except ValueError as err:   # too few matches to sample (tiny test data): carry on
+            print(f"Skipped {audit.name}: {err}")
 
     n = len(num)
     rate = len(m) / n
