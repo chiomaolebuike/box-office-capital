@@ -7,7 +7,9 @@ import pytest
 from scripts.validate_processed import validate
 from src.clean import (
     TMDB_COLUMNS,
+    accepted_matches,
     add_metrics,
+    adjust_for_inflation,
     apply_rules,
     build,
     check_columns,
@@ -16,7 +18,8 @@ from src.clean import (
     join_sources,
     load_numbers,
     load_tmdb,
-    title_key,
+    normalise,
+    numbers_key,
     to_money,
     zeros_to_missing,
 )
@@ -25,14 +28,21 @@ from src.clean import (
 @pytest.mark.parametrize(
     ("title", "expected"),
     [
-        ("Spider-Man: No Way Home", "spidermannowayhome"),
+        ("Spider-Man: No Way Home", "spider man no way home"),
         ("Amélie", "amelie"),
-        ("  The Odyssey ", "theodyssey"),
+        ("  The Odyssey ", "odyssey"),
         (None, ""),
     ],
 )
-def test_title_key(title, expected):
-    assert title_key(title) == expected
+def test_normalise(title, expected):
+    assert normalise(title) == expected
+
+
+def test_numbers_key_is_title_and_date():
+    keys = numbers_key(pd.Series(["The Lion King", "Dune"]),
+                       pd.Series([pd.Timestamp("2019-07-19"), pd.NaT]))
+    assert keys.iloc[0] == "lion king|2019-07-19"
+    assert pd.isna(keys.iloc[1])  # no release date, no key
 
 
 def test_first_item():
@@ -70,6 +80,7 @@ def test_load_numbers_handles_the_numbers_website_format(tmp_path):
     }).to_csv(path, index=False)
     df = load_numbers(path)
     assert df["release_year"].tolist() == [2009, 2004]
+    assert df["numbers_key"].tolist() == ["avatar|2009-12-18", "garfield the movie|2004-06-11"]
     assert df.loc[0, "tn_budget"] == 237_000_000
     assert pd.isna(df.loc[1, "tn_domestic_gross"])  # $0 means unknown
 
@@ -83,6 +94,16 @@ def test_load_tmdb_keeps_released_films_in_window(tmp_path):
     rows["vote_count"] = 0  # extra columns in the real file are ignored
     rows.to_csv(path, index=False)
     assert load_tmdb(path)["tmdb_id"].tolist() == [1]
+
+
+def test_load_tmdb_window_is_2000_to_2024(tmp_path):
+    path = tmp_path / "tmdb.csv"
+    rows = pd.DataFrame({c: ["x"] * 4 for c in TMDB_COLUMNS})
+    rows["id"] = [1, 2, 3, 4]
+    rows["status"] = "Released"
+    rows["release_date"] = ["1999-12-31", "2000-01-01", "2024-12-31", "2025-01-01"]
+    rows.to_csv(path, index=False)
+    assert load_tmdb(path)["tmdb_id"].tolist() == [2, 3]
 
 
 def test_load_tmdb_fails_clearly_on_wrong_file(tmp_path):
@@ -109,31 +130,105 @@ def tmdb_rows():
 
 def numbers_rows():
     return pd.DataFrame({
-        "title": ["BIG BET!", "Unrelated Film"],
-        "release_year": pd.array([2019, 2019], dtype="Int64"),
-        "tn_budget": [200_000_000, 10_000_000],
-        "tn_domestic_gross": [300_000_000, 5_000_000],
-        "tn_worldwide_gross": [800_000_000, 9_000_000],
+        "title": ["BIG BET!", "Unrelated Film", "Tiny Typo"],
+        "numbers_key": ["big bet|2019-07-01", "unrelated film|2019-03-01", "tiny typo|2010-01-15"],
+        "release_year": pd.array([2019, 2019, 2010], dtype="Int64"),
+        "tn_budget": [200_000_000, 10_000_000, 5_000_000],
+        "tn_domestic_gross": [300_000_000, 5_000_000, np.nan],
+        "tn_worldwide_gross": [800_000_000, 9_000_000, np.nan],  # Tiny Typo: gross unknown
     })
 
 
-def test_join_matches_on_title_key_and_year():
-    joined = join_sources(tmdb_rows(), numbers_rows())
-    assert joined["matched"].tolist() == [True, False, False, False]
+def matches_rows():
+    """What match_films.py writes: links by numbers_key <-> tmdb_id, sorted into bands."""
+    return pd.DataFrame({
+        "numbers_key": ["big bet|2019-07-01", "tiny typo|2010-01-15", "unrelated film|2019-03-01"],
+        "tmdb_id": [1, 4, 3],
+        "band": ["auto", "auto", "review"],
+    })
+
+
+def test_join_uses_matches_on_tmdb_id():
+    joined = join_sources(tmdb_rows(), numbers_rows(), matches_rows())
+    assert joined["matched"].tolist() == [True, False, False, True]
     assert joined.loc[0, "tn_budget"] == 200_000_000
+    assert joined.loc[0, "numbers_key"] == "big bet|2019-07-01"
+
+
+def test_join_ignores_review_matches():
+    joined = join_sources(tmdb_rows(), numbers_rows(), matches_rows())
+    assert not joined.loc[joined["tmdb_id"] == 3, "matched"].item()  # band "review"
+
+
+def test_two_films_with_the_same_title_and_year_both_survive():
+    # Two different films called "Unforgettable" released in 2016: the old title + year
+    # join kept only one of them. Joining on tmdb_id keeps both, each with its own money.
+    tmdb = tmdb_rows().iloc[:2].assign(
+        tmdb_id=[101, 102], title=["Unforgettable", "Unforgettable"],
+        release_year=pd.array([2016, 2016], dtype="Int64"))
+    numbers = pd.DataFrame({
+        "title": ["Unforgettable", "Unforgettable"],
+        "numbers_key": ["unforgettable|2016-04-21", "unforgettable|2016-12-02"],
+        "release_year": pd.array([2016, 2016], dtype="Int64"),
+        "tn_budget": [12_000_000, 3_000_000],
+        "tn_domestic_gross": [np.nan, 1_000_000],
+        "tn_worldwide_gross": [20_000_000, 4_000_000],
+    })
+    matches = pd.DataFrame({"numbers_key": numbers["numbers_key"], "tmdb_id": [101, 102],
+                            "band": ["auto", "auto"]})
+    out = apply_rules(choose_money_source(join_sources(tmdb, numbers, matches)))
+    assert out["tmdb_id"].tolist() == [101, 102]
+    assert out["budget"].tolist() == [12_000_000, 3_000_000]
+
+
+def test_accepted_matches_rejects_a_film_linked_twice():
+    matches = pd.DataFrame({"numbers_key": ["a|2019-01-01", "b|2019-01-01"],
+                            "tmdb_id": [7, 7], "band": ["auto", "auto"]})
+    with pytest.raises(ValueError, match="tmdb_id"):
+        accepted_matches(matches)
+
+
+def test_join_fails_if_matches_are_stale():
+    matches = pd.DataFrame({"numbers_key": ["gone|2019-01-01"], "tmdb_id": [1], "band": ["auto"]})
+    with pytest.raises(ValueError, match="Rerun src/match_films.py"):
+        join_sources(tmdb_rows(), numbers_rows(), matches)
 
 
 def test_the_numbers_wins_for_money():
-    df = choose_money_source(join_sources(tmdb_rows(), numbers_rows()))
+    df = choose_money_source(join_sources(tmdb_rows(), numbers_rows(), matches_rows()))
     assert df.loc[0, "budget"] == 200_000_000  # from The Numbers
     assert df.loc[0, "money_source"] == "the_numbers"
-    assert df.loc[1, "budget"] == 750_000  # TMDB fills the gap
+    assert df.loc[1, "budget"] == 750_000  # unmatched: TMDB fills the gap
     assert df.loc[1, "money_source"] == "tmdb"
 
 
+def test_matched_film_never_takes_tmdb_money():
+    # Tiny Typo is matched, but The Numbers has no gross: it stays unknown, not TMDB's $90.
+    df = choose_money_source(join_sources(tmdb_rows(), numbers_rows(), matches_rows()))
+    row = df[df["tmdb_id"] == 4].iloc[0]
+    assert row["money_source"] == "the_numbers"
+    assert row["budget"] == 5_000_000
+    assert pd.isna(row["worldwide_gross"])
+
+
 def test_rules_drop_unknown_and_implausible_budgets():
-    df = apply_rules(choose_money_source(join_sources(tmdb_rows(), numbers_rows())))
-    assert df["tmdb_id"].tolist() == [1, 2]  # 3 has no money, 4 has a $30 budget
+    df = apply_rules(choose_money_source(join_sources(tmdb_rows(), numbers_rows(), matches_rows())))
+    assert df["tmdb_id"].tolist() == [1, 2]  # 3 has no money, 4 has no known gross
+
+
+def test_inflation_uses_2024_dollars():
+    cpi = pd.Series({2010: 200.0, 2024: 300.0, 2026: 330.0})
+    df = pd.DataFrame({"release_year": [2010, 2024], "budget": [100.0, 100.0],
+                       "worldwide_gross": [200.0, 200.0]})
+    out = adjust_for_inflation(df, cpi)
+    assert out["real_budget"].tolist() == [150.0, 100.0]  # 2024 base, not the latest year
+
+
+def test_inflation_fails_without_2024_cpi():
+    cpi = pd.Series({2010: 200.0, 2023: 290.0})
+    df = pd.DataFrame({"release_year": [2010], "budget": [1.0], "worldwide_gross": [1.0]})
+    with pytest.raises(ValueError, match="2024"):
+        adjust_for_inflation(df, cpi)
 
 
 def test_metrics():
@@ -148,7 +243,7 @@ def test_metrics():
 
 
 def test_full_pipeline_output_passes_validation():
-    cpi = pd.Series({2010: 218.0, 2015: 237.0, 2019: 255.7, 2022: 292.7, 2026: 330.0})
-    films = build(tmdb_rows(), numbers_rows(), cpi)
+    cpi = pd.Series({2010: 218.0, 2015: 237.0, 2019: 255.7, 2022: 292.7, 2024: 313.7})
+    films = build(tmdb_rows(), numbers_rows(), matches_rows(), cpi)
     assert len(films) == 2
     assert validate(films) == []
