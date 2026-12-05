@@ -3591,7 +3591,7 @@ tmdb_id,title,release_year,release_month,primary_genre,primary_company,runtime,o
 85621,Men in Hope,2011,8,Comedy,Infinity,115,cs,1130710.0,6638849.0,,1576991.0,9259145.0,5.8714,True,,Under $10M,tmdb,False
 74458,Mere Brother Ki Dulhan,2011,9,Drama,Yash Raj Films,139,hi,5510000.0,18050000.0,,7684749.0,25174179.0,3.2759,True,,Under $10M,tmdb,False
 59436,Midnight in Paris,2011,5,Fantasy,Pontchartrain Productions,94,en,30000000.0,162275213.0,56816662.0,41840741.0,226323839.0,5.4092,True,0.3501,$10-50M,the_numbers,True
-56292,Mission: Impossible - Ghost Protocol,2011,12,Action,Paramount,133,en,145000000.0,694713380.0,,202230248.0,968910755.0,4.7911,True,,$200M+,tmdb,False
+56292,Mission: Impossible - Ghost Protocol,2011,12,Action,Paramount,133,en,145000000.0,694713230.0,209397903.0,202230248.0,968910545.0,4.7911,True,0.3014,$200M+,the_numbers,True
 60308,Moneyball,2011,9,Drama,Columbia Pictures,134,en,50000000.0,111300835.0,75605492.0,69734568.0,155230314.0,2.226,False,0.6793,$50-100M,the_numbers,True
 59860,Monte Carlo,2011,7,Adventure,Blossom Films,109,en,20000000.0,39686769.0,23186769.0,27893827.0,55350794.0,1.9843,False,0.5842,$10-50M,the_numbers,True
 66025,Mooz-lum,2011,2,Drama,,95,en,1500000.0,372239.0,362239.0,2092037.0,519159.0,0.2482,False,0.9731,Under $10M,the_numbers,True
@@ -5136,7 +5136,7 @@ tmdb_id,title,release_year,release_month,primary_genre,primary_company,runtime,o
 308369,Me and Earl and the Dying Girl,2015,6,Drama,Indian Paintbrush,105,en,8000000.0,9266180.0,6758416.0,10588889.0,12264819.0,1.1583,False,0.7294,$10-50M,the_numbers,True
 364083,Mi America,2015,10,Drama,Industrial House Films,126,en,2100000.0,3330.0,3330.0,2779583.0,4408.0,0.0016,False,1.0,Under $10M,the_numbers,True
 211672,Minions,2015,6,Family,Illumination,91,en,74000000.0,1157271759.0,336045770.0,97947228.0,1531777842.0,15.6388,True,0.2904,$50-100M,the_numbers,True
-177677,Mission: Impossible - Rogue Nation,2015,7,Action,Paramount,131,en,150000000.0,682716636.0,,198541677.0,903651374.0,4.5514,True,,$100-200M,tmdb,False
+177677,Mission: Impossible - Rogue Nation,2015,7,Action,Paramount,131,en,150000000.0,688858992.0,195042377.0,198541677.0,911781465.0,4.5924,True,0.2831,$100-200M,the_numbers,True
 299824,Mojin: The Lost Legend,2015,12,Action,Beijing Enlight Pictures,127,zh,37000000.0,278300000.0,,48973614.0,368360992.0,7.5216,True,,$10-50M,tmdb,False
 346808,Momentum,2015,10,Action,Thaba Media,96,en,20000000.0,133332.0,,26472224.0,176480.0,0.0067,False,,$10-50M,tmdb,False
 351694,Monkey King: Hero Is Back,2015,7,Fantasy,Hengdian Chinese Film Production Co.,89,zh,10000000.0,150000000.0,,13236112.0,198541677.0,15.0,True,,$10-50M,tmdb,False
@@ -6332,7 +6332,7 @@ tmdb_id,title,release_year,release_month,primary_genre,primary_company,runtime,o
 498248,Mia and the White Lion,2018,8,Adventure,M6 Films,98,fr,9600000.0,35487190.0,,11993263.0,44334084.0,3.6966,True,,$10-50M,tmdb,False
 419478,Midnight Sun,2018,3,Romance,Boies/Schiller Film Group,91,en,2800000.0,26952508.0,9561064.0,3498035.0,33671721.0,9.6259,True,0.3547,Under $10M,the_numbers,True
 347375,Mile 22,2018,8,Action,STX Films,95,en,35000000.0,66295121.0,36108758.0,43725439.0,82822379.0,1.8941,False,0.5447,$10-50M,the_numbers,True
-353081,Mission: Impossible - Fallout,2018,7,Action,Paramount,147,en,178000000.0,791657398.0,,222375089.0,989016204.0,4.4475,True,,$200M+,tmdb,False
+353081,Mission: Impossible - Fallout,2018,7,Action,Paramount,147,en,178000000.0,787176729.0,220159104.0,222375089.0,983418512.0,4.4223,True,0.2797,$200M+,the_numbers,True
 428078,Mortal Engines,2018,11,Adventure,Scholastic Productions,129,en,100000000.0,85481904.0,15951040.0,124929825.0,106792393.0,0.8548,False,0.1866,$100-200M,the_numbers,True
 526090,Mulk,2018,8,Drama,Soham Rockstar Entertainment,140,hi,2721526.0,4080000.0,,3399998.0,5097137.0,1.4992,False,,Under $10M,tmdb,False
 528372,Muslum,2018,10,Drama,Dijital Sanatlar,136,tr,4400000.0,14701918.0,,5496912.0,18367080.0,3.3413,True,,Under $10M,tmdb,False
