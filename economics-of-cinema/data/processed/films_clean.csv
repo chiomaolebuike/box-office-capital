@@ -113,7 +113,7 @@ tmdb_id,title,release_year,release_month,primary_genre,primary_company,runtime,o
 193932,Narasimham,2000,1,Action,Aashirvad Cinemas,175,ml,46000.0,500000.0,,83803.0,910898.0,10.8696,True,,Under $10M,tmdb,False
 21378,Navigating the Heart,2000,2,Drama,Front Street Pictures,91,en,2000000.0,5000000.0,,3643593.0,9108982.0,2.5,True,,Under $10M,tmdb,False
 10471,Next Friday,2000,1,Comedy,New Line Cinema,98,en,9500000.0,59675307.0,57176582.0,17307066.0,108716262.0,6.2816,True,0.9581,$10-50M,the_numbers,True
-18079,Nine Queens,2000,8,Crime,Naya Films S.A.,114,es,1300000.0,12413888.0,,2368335.0,22615577.0,9.5491,True,,Under $10M,tmdb,False
+18079,Nine Queens,2000,8,Crime,Naya Films S.A.,114,es,1500000.0,12412889.0,1222889.0,2732695.0,22613757.0,8.2753,True,0.0985,Under $10M,the_numbers,True
 1393234,Niran,2000,11,Drama,,50,ar,1200000.0,3400000.0,,2186156.0,6194108.0,2.8333,True,,Under $10M,tmdb,False
 340975,Nunca asistas a este tipo de fiestas,2000,5,Horror,Farsa Producciones,70,es,10000.0,1000.0,,18218.0,1822.0,0.1,False,,Under $10M,tmdb,False
 10480,Nurse Betty,2000,8,Comedy,IMF Internationale Medien und Film GmbH & Co. Produktions KG,108,en,24000000.0,27732366.0,25170054.0,43723115.0,50522726.0,1.1555,False,0.9076,$10-50M,the_numbers,True
@@ -387,7 +387,7 @@ tmdb_id,title,release_year,release_month,primary_genre,primary_company,runtime,o
 10972,Session 9,2001,8,Horror,USA Films,100,en,1500000.0,1703434.0,378176.0,2657833.0,3018296.0,1.1356,False,0.222,Under $10M,the_numbers,True
 11826,Sexy Beast,2001,1,Crime,Fox Searchlight Pictures,89,en,4300000.0,10158354.0,6946056.0,7619122.0,17999475.0,2.3624,False,0.6838,Under $10M,the_numbers,True
 9889,Shallow Hal,2001,11,Comedy,20th Century Fox,114,en,40000000.0,70836296.0,70836296.0,70875557.0,125514048.0,1.7709,False,1.0,$50-100M,the_numbers,True
-11770,Shaolin Soccer,2001,7,Action,Star Overseas,113,cn,10000005.0,42776760.0,,17718898.0,75795667.0,4.2777,True,,$10-50M,tmdb,False
+11770,Shaolin Soccer,2001,7,Action,Star Overseas,113,cn,10000000.0,42776032.0,488872.0,17718889.0,75794377.0,4.2776,True,0.0114,$10-50M,the_numbers,True
 808,Shrek,2001,5,Animation,DreamWorks Pictures,90,en,50000000.0,491812794.0,267655011.0,88594446.0,871437638.0,9.8363,True,0.5442,$50-100M,the_numbers,True
 31016,Sidewalks of New York,2001,11,Comedy,Paramount Vantage,107,en,1000000.0,3575308.0,2402459.0,1771889.0,6335049.0,3.5753,True,0.672,Under $10M,the_numbers,True
 1789061,Silent Hill 2,2001,9,Horror,Konami,480,en,7000000.0,68000000.0,,12403222.0,120488446.0,9.7143,True,,$10-50M,tmdb,False
@@ -452,7 +452,7 @@ tmdb_id,title,release_year,release_month,primary_genre,primary_company,runtime,o
 2171,Wet Hot American Summer,2001,7,Comedy,Eureka Pictures,97,en,5000000.0,295206.0,,8859445.0,523072.0,0.059,False,,Under $10M,tmdb,False
 14034,What's the Worst That Could Happen?,2001,5,Action,Metro-Goldwyn-Mayer,94,en,30000000.0,38462071.0,32267774.0,53156667.0,68150517.0,1.2821,False,0.839,$50-100M,the_numbers,True
 33152,Who Is Cletis Tout?,2001,9,Action,Fireworks Entertainment,92,en,9000000.0,252706.0,,15947000.0,447767.0,0.0281,False,,$10-50M,tmdb,False
-11516,Winged Migration,2001,12,Documentary,Bac Films,89,fr,35866397.0,20217080.0,,63551271.0,35822420.0,0.5637,False,,$50-100M,tmdb,False
+11516,Winged Migration,2001,12,Documentary,Bac Films,89,fr,28000000.0,39134983.0,11689053.0,49612890.0,69342843.0,1.3977,False,0.2987,$10-50M,the_numbers,True
 31359,Would I Lie to You? 2,2001,2,Comedy,TPS Cinéma,105,fr,12560000.0,42700000.0,,22254925.0,75659657.0,3.3997,True,,$10-50M,tmdb,False
 26446,Xchange,2001,1,Science Fiction,Coolbrook Media,105,en,100000.0,5000000.0,,177189.0,8859445.0,50.0,True,,Under $10M,tmdb,False
 1391,Y Tu Mamá También,2001,6,Drama,Bésame Mucho Pictures,106,es,5000000.0,33649881.0,13649881.0,8859445.0,59623851.0,6.73,True,0.4056,Under $10M,the_numbers,True
@@ -519,7 +519,7 @@ tmdb_id,title,release_year,release_month,primary_genre,primary_company,runtime,o
 256231,Dangerous People,2002,12,Comedy,Melenny Productions,108,fr,5200000.0,355974.0,,9069109.0,620840.0,0.0685,False,,Under $10M,tmdb,False
 4911,Dark Blue,2002,12,Crime,Intermedia Films,118,en,15000000.0,12262065.0,9237470.0,26160892.0,21385771.0,0.8175,False,0.7533,$10-50M,the_numbers,True
 12205,Dark Water,2002,1,Horror,Office Augusta Co. Ltd.,101,ja,4000000.0,1686839.0,,6976238.0,2941948.0,0.4217,False,,Under $10M,tmdb,False
-11056,Darkness,2002,10,Horror,Vía Digital,102,en,10600000.0,33988736.0,,18487031.0,59278378.0,3.2065,True,,$10-50M,tmdb,False
+11056,Darkness,2002,10,Horror,Vía Digital,102,en,10600000.0,34409206.0,22163442.0,18487031.0,60011702.0,3.2462,True,0.6441,$10-50M,the_numbers,True
 9275,Death to Smoochy,2002,3,Comedy,Mad Chance,109,en,50000000.0,8374062.0,8355815.0,87202974.0,14604862.0,0.1675,False,0.9978,$50-100M,the_numbers,True
 24488,Demonlover,2002,11,Drama,Citizen Films,121,fr,7900000.0,231800.0,,13778070.0,404273.0,0.0293,False,,$10-50M,tmdb,False
 17774,Derailed,2002,5,Action,777 Films Corporation,89,en,11000000.0,297835.0,,19184654.0,519442.0,0.0271,False,,$10-50M,tmdb,False
@@ -816,7 +816,7 @@ tmdb_id,title,release_year,release_month,primary_genre,primary_company,runtime,o
 17403,How to Deal,2003,7,Drama,Focus Features,99,en,16000000.0,14125516.0,14108518.0,27278101.0,24082329.0,0.8828,False,0.9988,$10-50M,the_numbers,True
 9919,How to Lose a Guy in 10 Days,2003,2,Comedy,Paramount,116,en,50000000.0,178503788.0,105807520.0,85244067.0,304327777.0,3.5701,True,0.5927,$50-100M,the_numbers,True
 1927,Hulk,2003,6,Science Fiction,Marvel Enterprises,138,en,137000000.0,245031679.0,132177234.0,233568744.0,417749937.0,1.7886,False,0.5394,$200M+,the_numbers,True
-25428,I Love Your Work,2003,10,Drama,,111,en,1650000.0,3264.0,,2813054.0,5565.0,0.002,False,,Under $10M,tmdb,False
+25428,I Love Your Work,2003,10,Drama,,111,en,1600000.0,3264.0,3264.0,2727810.0,5565.0,0.002,False,1.0,Under $10M,the_numbers,True
 2832,Identity,2003,4,Mystery,Konrad Pictures,90,en,28000000.0,82119036.0,52131264.0,47736678.0,140003212.0,2.9328,True,0.6348,$10-50M,the_numbers,True
 19277,In Hell,2003,11,Action,777 Films Corporation,96,en,17000000.0,293671.0,,28982983.0,500674.0,0.0173,False,,$10-50M,tmdb,False
 10944,In the Cut,2003,10,Drama,Screen Gems,119,en,12000000.0,23693646.0,4717455.0,20458576.0,40394855.0,1.9745,False,0.1991,$10-50M,the_numbers,True
@@ -864,7 +864,7 @@ tmdb_id,title,release_year,release_month,primary_genre,primary_company,runtime,o
 670,Oldboy,2003,11,Drama,Show East,120,ko,3000000.0,6219559.0,707391.0,5114644.0,10603610.0,2.0732,False,0.1137,Under $10M,the_numbers,True
 1428,Once Upon a Time in Mexico,2003,9,Action,Troublemaker Studios,102,en,29000000.0,97413527.0,56330657.0,49441559.0,166078505.0,3.3591,True,0.5783,$10-50M,the_numbers,True
 9694,One Missed Call,2003,11,Horror,KADOKAWA,112,ja,1700000.0,16200000.0,,2898298.0,27619078.0,9.5294,True,,Under $10M,tmdb,False
-9316,Ong-Bak,2003,1,Action,Baa-Ram-Ewe,105,th,1100000.0,20112926.0,,1875369.0,34290152.0,18.2845,True,,Under $10M,tmdb,False
+9316,Ong-Bak,2003,1,Action,Baa-Ram-Ewe,105,th,1100000.0,24051852.0,4563167.0,1875369.0,41005554.0,21.8653,True,0.1897,Under $10M,the_numbers,True
 2055,Open Range,2003,8,Western,Tig Productions,139,en,26000000.0,68613992.0,58331254.0,44326915.0,116978715.0,2.639,True,0.8501,$10-50M,the_numbers,True
 83,Open Water,2003,10,Drama,Plunge Pictures LLC,79,en,130000.0,54667954.0,,221635.0,93202375.0,420.5227,True,,Under $10M,tmdb,False
 30806,Out for a Kill,2003,8,Action,Millennium Media,90,en,14000000.0,547333.0,,23868339.0,933138.0,0.0391,False,,$10-50M,tmdb,False
@@ -1048,7 +1048,7 @@ tmdb_id,title,release_year,release_month,primary_genre,primary_company,runtime,o
 17478,Dhoom,2004,8,Action,Yash Raj Films,129,hi,1500000.0,12000000.0,,2490876.0,19927009.0,8.0,True,,Under $10M,tmdb,False
 1616060,Die Himmelswiese. Die kleinen Wunder von Baan Gerda.,2004,7,Documentary,GTMA German Thai Media Association,0,de,400000.0,435000.0,,664234.0,722354.0,1.0875,False,,Under $10M,tmdb,False
 10677,Dirty Dancing: Havana Nights,2004,2,Drama,Lions Gate Films,86,en,25000000.0,27685016.0,,41514601.0,45973296.0,1.1074,False,,$10-50M,tmdb,False
-10045,District B13,2004,11,Action,Canal+,84,fr,12000000.0,9584131.0,,19927009.0,15915255.0,0.7987,False,,$10-50M,tmdb,False
+10045,District B13,2004,11,Action,Canal+,84,fr,15000000.0,11599903.0,1200216.0,24908761.0,19262614.0,0.7733,False,0.1035,$10-50M,the_numbers,True
 9472,DodgeBall: A True Underdog Story,2004,6,Comedy,Mediastream Vierte Film GmbH & Co. Vermarktungs KG,92,en,30000000.0,167791704.0,114326736.0,49817522.0,278632229.0,5.5931,True,0.6814,$10-50M,the_numbers,True
 613,Downfall,2004,9,Drama,NDR,156,de,13500000.0,93631744.0,5501940.0,22417885.0,155483381.0,6.9357,True,0.0588,$10-50M,the_numbers,True
 14442,Ella Enchanted,2004,4,Family,World 2000 Entertainment,96,en,35000000.0,24200318.0,22913677.0,58120442.0,40186662.0,0.6914,False,0.9468,$50-100M,the_numbers,True
@@ -1182,7 +1182,7 @@ tmdb_id,title,release_year,release_month,primary_genre,primary_company,runtime,o
 9384,Starsky & Hutch,2004,3,Comedy,Dimension Films,101,en,60000000.0,170200225.0,88200225.0,99635043.0,282631780.0,2.8367,True,0.5182,$50-100M,the_numbers,True
 43670,Stateside,2004,5,Drama,Overseas FilmGroup,97,en,16000000.0,174318.0,,26569345.0,289470.0,0.0109,False,,$10-50M,tmdb,False
 8953,Steamboy,2004,7,Animation,Bandai Visual,126,ja,20000000.0,10468867.0,468867.0,33211681.0,17384434.0,0.5234,False,0.0448,$10-50M,the_numbers,True
-342,Summer Storm,2004,9,Comedy,Claussen+Wöbke Filmproduktion,98,de,2700000.0,2085166.0,,4483577.0,3462593.0,0.7723,False,,Under $10M,tmdb,False
+342,Summer Storm,2004,9,Comedy,Claussen+Wöbke Filmproduktion,98,de,3000000.0,95204.0,95204.0,4981752.0,158094.0,0.0317,False,1.0,Under $10M,the_numbers,True
 9372,Super Size Me,2004,1,Documentary,Kathbur Pictures,100,en,65000.0,22233808.0,11529368.0,107938.0,36921107.0,342.0586,True,0.5186,Under $10M,the_numbers,True
 31117,Superbabies: Baby Geniuses 2,2004,8,Comedy,,88,en,20000000.0,9355369.0,9109322.0,33211681.0,15535377.0,0.4678,False,0.9737,$10-50M,the_numbers,True
 15566,Surviving Christmas,2004,9,Comedy,LivePlanet,91,en,45000000.0,14793624.0,,74726283.0,24566056.0,0.3287,False,,$50-100M,tmdb,False
@@ -1428,6 +1428,7 @@ tmdb_id,title,release_year,release_month,primary_genre,primary_company,runtime,o
 1626474,Naruto: A Shinobi’s Dream,2005,9,,,23,en,1500000.0,2200000.0,,2409767.0,3534326.0,1.4667,False,,Under $10M,tmdb,False
 46415,Neal 'n' Nikki,2005,12,Comedy,Yash Raj Films,122,hi,1300000.0,329621.0,100358.0,2088465.0,529540.0,0.2536,False,0.3045,Under $10M,the_numbers,True
 20390,No Entry,2005,8,Comedy,BSK Network and Entertainment,164,hi,3500000.0,14000000.0,,5622791.0,22491163.0,4.0,True,,Under $10M,tmdb,False
+19495,Nomad: The Warrior,2005,7,Action,Wild Bunch,112,en,40000000.0,79123.0,79123.0,64260464.0,127112.0,0.002,False,1.0,$50-100M,the_numbers,True
 9701,North Country,2005,2,Drama,Participant,126,en,30000000.0,23676771.0,18324242.0,48195348.0,38037007.0,0.7892,False,0.7739,$10-50M,the_numbers,True
 27819,October Moon,2005,9,Drama,,112,en,13000.0,40000.0,,20885.0,64260.0,3.0769,True,,Under $10M,tmdb,False
 257,Oliver Twist,2005,9,Crime,ETIC Films,130,en,65000000.0,26670920.0,2070920.0,104423255.0,42847143.0,0.4103,False,0.0776,$100-200M,the_numbers,True
@@ -1467,7 +1468,7 @@ tmdb_id,title,release_year,release_month,primary_genre,primary_company,runtime,o
 187,Sin City,2005,4,Thriller,Dimension Films,124,en,40000000.0,158527918.0,74103820.0,64260464.0,254676940.0,3.9632,True,0.4674,$50-100M,the_numbers,True
 10798,Sky Fighters,2005,10,Action,Outsider Productions,102,fr,19610000.0,10720864.0,,31503693.0,17223192.0,0.5467,False,,$10-50M,tmdb,False
 11459,Sky High,2005,7,Adventure,Max Stronghold Productions Inc.,100,en,35000000.0,83109359.0,63939454.0,56227906.0,133516150.0,2.3746,False,0.7693,$50-100M,the_numbers,True
-18777,Slow Burn,2005,9,Mystery,Longfellow Pictures,93,en,15500000.0,1237615.0,,24900930.0,1988243.0,0.0798,False,,$10-50M,tmdb,False
+18777,Slow Burn,2005,9,Mystery,Longfellow Pictures,93,en,15500000.0,1237615.0,1237615.0,24900930.0,1988243.0,0.0798,False,1.0,$10-50M,the_numbers,True
 21555,Socha Na Tha,2005,3,Drama,Vijayta Films,145,hi,1500000.0,2400000.0,,2409767.0,3855628.0,1.6,False,,Under $10M,tmdb,False
 10214,Son of the Mask,2005,2,Fantasy,New Line Cinema,94,en,100000000.0,59918422.0,17018422.0,160651161.0,96259640.0,0.5992,False,0.284,$100-200M,the_numbers,True
 264346,SoundStage Presents: Robert Plant And The Strange Sensation,2005,9,Music,,66,en,1000000.0,10000000.0,,1606512.0,16065116.0,10.0,True,,Under $10M,tmdb,False
@@ -1530,7 +1531,6 @@ tmdb_id,title,release_year,release_month,primary_genre,primary_company,runtime,o
 8982,The Protector,2005,8,Action,Sahamongkolfilm,111,th,6000000.0,27165581.0,,9639070.0,43641821.0,4.5276,True,,Under $10M,tmdb,False
 9813,The Quiet,2005,9,Drama,Burnt Orange Productions,96,en,900000.0,381420.0,381420.0,1445860.0,612756.0,0.4238,False,1.0,Under $10M,the_numbers,True
 10320,The Ring Two,2005,3,Drama,DreamWorks Pictures,110,en,50000000.0,161941727.0,75941727.0,80325580.0,260161264.0,3.2388,True,0.4689,$50-100M,the_numbers,True
-49081,The Rocket,2005,10,Drama,,124,fr,8000000.0,2019009.0,,12852093.0,3243561.0,0.2524,False,,$10-50M,tmdb,False
 704796,The Runaway Bride,2005,11,Comedy,,90,fa,11870.0,51000.0,,19069.0,81932.0,4.2965,True,,Under $10M,tmdb,False
 9779,The Sisterhood of the Traveling Pants,2005,6,Drama,Alloy Entertainment,119,en,25000000.0,41560117.0,39053061.0,40162790.0,66766810.0,1.6624,False,0.9397,$10-50M,the_numbers,True
 9913,The Skeleton Key,2005,7,Drama,Universal Pictures,104,en,40000000.0,92256918.0,47907715.0,64260464.0,148211810.0,2.3064,False,0.5193,$50-100M,the_numbers,True
@@ -1828,6 +1828,7 @@ tmdb_id,title,release_year,release_month,primary_genre,primary_company,runtime,o
 12763,Take the Lead,2006,3,Comedy,New Line Cinema,108,en,30000000.0,65390493.0,34742066.0,46690925.0,101771420.0,2.1797,False,0.5313,$10-50M,the_numbers,True
 37933,Tales from Earthsea,2006,7,Animation,Studio Ghibli,115,ja,22000000.0,68625104.0,,34240012.0,106805653.0,3.1193,True,,$10-50M,tmdb,False
 9718,Talladega Nights: The Ballad of Ricky Bobby,2006,8,Comedy,Apatow Productions,108,en,73000000.0,162870525.0,148213377.0,113614584.0,253485848.0,2.2311,False,0.91,$100-200M,the_numbers,True
+10795,Tell No One,2006,11,Drama,Les Productions du Trésor,131,fr,18500000.0,33954018.0,6198883.0,28792737.0,52844817.0,1.8354,False,0.1826,$10-50M,the_numbers,True
 14064,Ten Canoes,2006,6,Adventure,Fandango,90,en,2000000.0,300000.0,,3112728.0,466909.0,0.15,False,,Under $10M,tmdb,False
 2179,Tenacious D in The Pick of Destiny,2006,11,Comedy,New Line Cinema,93,en,22000000.0,13405595.0,,34240012.0,20863988.0,0.6093,False,,$10-50M,tmdb,False
 10790,The Abandoned,2006,9,Horror,,99,en,3000000.0,4529892.0,,4669092.0,7050162.0,1.51,False,,Under $10M,tmdb,False
@@ -1849,7 +1850,7 @@ tmdb_id,title,release_year,release_month,primary_genre,primary_company,runtime,o
 350,The Devil Wears Prada,2006,6,Comedy,Fox 2000 Pictures,109,en,35000000.0,326073155.0,124740460.0,54472746.0,507488573.0,9.3164,True,0.3826,$50-100M,the_numbers,True
 14784,The Fall,2006,9,Adventure,Absolute Entertainment,117,en,30000000.0,3669465.0,,46690925.0,5711024.0,0.1223,False,,$10-50M,tmdb,False
 9615,The Fast and the Furious: Tokyo Drift,2006,6,Action,MP Munich Pape Filmproductions,104,en,85000000.0,157794205.0,62615510.0,132290954.0,245585246.0,1.8564,False,0.3968,$100-200M,the_numbers,True
-13484,The Foot Fist Way,2006,6,Comedy,Gary Sanchez Productions,83,en,79000.0,245000.0,,122953.0,381309.0,3.1013,True,,Under $10M,tmdb,False
+13484,The Foot Fist Way,2006,6,Comedy,Gary Sanchez Productions,83,en,79000.0,234286.0,234286.0,122953.0,364634.0,2.9656,True,1.0,Under $10M,the_numbers,True
 1381,The Fountain,2006,11,Drama,Regency Enterprises,96,en,35000000.0,15461638.0,10144010.0,54472746.0,24063939.0,0.4418,False,0.6561,$50-100M,the_numbers,True
 182,The Good German,2006,12,Drama,Sunset Gower Studios,108,en,32000000.0,6678033.0,1308696.0,49803653.0,10393451.0,0.2087,False,0.196,$10-50M,the_numbers,True
 1247,The Good Shepherd,2006,12,Drama,Morgan Creek,167,en,80000000.0,100378271.0,59908565.0,124509133.0,156225144.0,1.2547,False,0.5968,$100-200M,the_numbers,True
@@ -1934,6 +1935,7 @@ tmdb_id,title,release_year,release_month,primary_genre,primary_company,runtime,o
 178657,07th Changes Course,2007,4,Action,Kinomir,92,ru,1300000.0,95000.0,,1966815.0,143729.0,0.0731,False,,Under $10M,tmdb,False
 20714,12,2007,6,Crime,Studio Trite,159,ru,4000000.0,7537453.0,,6051738.0,11403674.0,1.8844,False,,Under $10M,tmdb,False
 3021,1408,2007,6,Horror,di Bonaventura Pictures,104,en,22500000.0,131263370.0,71985628.0,34041029.0,198592896.0,5.8339,True,0.5484,$10-50M,the_numbers,True
+52256,1612: Chronicles of the Dark Time,2007,10,History,Federal Agency for Culture and Cinematograph,135,ru,12000000.0,5400624.0,,18155215.0,8170791.0,0.4501,False,,$10-50M,the_numbers,True
 369126,1814,2007,12,Adventure,Non-Stop Productions,95,ru,3500000.0,2490500.0,,5295271.0,3767964.0,0.7116,False,,Under $10M,tmdb,False
 1562,28 Weeks Later,2007,4,Horror,DNA Films,100,en,15000000.0,64232714.0,28638916.0,22694019.0,97179896.0,4.2822,True,0.4459,$10-50M,the_numbers,True
 4513,30 Days of Night,2007,10,Horror,HorrorFlix,113,en,30000000.0,80276156.0,39568996.0,45388038.0,121452575.0,2.6759,True,0.4929,$10-50M,the_numbers,True
@@ -2389,7 +2391,7 @@ tmdb_id,title,release_year,release_month,primary_genre,primary_company,runtime,o
 13359,Expelled: No Intelligence Allowed,2008,4,Documentary,Premise Media Corporation,90,en,3500000.0,7700000.0,,5100682.0,11221501.0,2.2,False,,Under $10M,tmdb,False
 7916,Far Cry,2008,10,Action,Brightlight Pictures,95,en,30000000.0,743.0,,43720136.0,1083.0,0.0,False,,$10-50M,tmdb,False
 18548,Filth and Wisdom,2008,2,Comedy,,81,en,3500000.0,354628.0,,5100682.0,516813.0,0.1013,False,,Under $10M,tmdb,False
-7353,Fireflies in the Garden,2008,8,Drama,Kulture Machine,108,en,8000000.0,6692182.0,,11658703.0,9752770.0,0.8365,False,,$10-50M,tmdb,False
+7353,Fireflies in the Garden,2008,8,Drama,Kulture Machine,108,en,8000000.0,3587191.0,36884.0,11658703.0,5227749.0,0.4484,False,0.0103,$10-50M,the_numbers,True
 14438,Fireproof,2008,9,Drama,Samuel Goldwyn Films,122,en,500000.0,33473297.0,33456317.0,728669.0,48781903.0,66.9466,True,0.9995,Under $10M,the_numbers,True
 14914,Flash of Genius,2008,9,Drama,Strike Entertainment,119,en,20000000.0,4504111.0,4442377.0,29146757.0,6564011.0,0.2252,False,0.9863,$10-50M,the_numbers,True
 13956,Fly Me to the Moon,2008,8,Adventure,uFilm,84,en,25000000.0,43530281.0,14543943.0,36433446.0,63438326.0,1.7412,False,0.3341,$10-50M,the_numbers,True
@@ -2595,6 +2597,7 @@ tmdb_id,title,release_year,release_month,primary_genre,primary_company,runtime,o
 12184,The Other Boleyn Girl,2008,2,Drama,Scott Rudin Productions,115,en,40000000.0,78269970.0,26814957.0,58293514.0,114065790.0,1.9567,False,0.3426,$50-100M,the_numbers,True
 17334,The Other End of the Line,2008,10,Comedy,Brass Hat Films,106,en,2500000.0,507446.0,115504.0,3643345.0,739520.0,0.203,False,0.2276,Under $10M,the_numbers,True
 17606,The Other Man,2008,12,Drama,Rainmark Films,90,en,15000000.0,1143856.0,,21860068.0,1666985.0,0.0763,False,,$10-50M,tmdb,False
+12245,The Oxford Murders,2008,1,Crime,Telecinco Cinema,107,en,10000000.0,17704131.0,4803.0,14573379.0,25800900.0,1.7704,False,0.0003,$10-50M,the_numbers,True
 18585,The Ramen Girl,2008,2,Romance,Media 8 Entertainment,102,en,3200000.0,179590.0,,4663481.0,261723.0,0.0561,False,,Under $10M,tmdb,False
 8055,The Reader,2008,12,Drama,The Weinstein Company,124,en,32500000.0,112964875.0,34194407.0,47363480.0,164627988.0,3.4758,True,0.3027,$10-50M,the_numbers,True
 8349,The Red Baron,2008,3,Action,Niama Film,120,de,18000000.0,2783332.0,,26232081.0,4056255.0,0.1546,False,,$10-50M,tmdb,False
@@ -2609,7 +2612,7 @@ tmdb_id,title,release_year,release_month,primary_genre,primary_company,runtime,o
 10665,The Strangers,2008,5,Horror,Intrepid Pictures,86,en,9000000.0,83051676.0,52597610.0,13116041.0,121034351.0,9.228,True,0.6333,$10-50M,the_numbers,True
 10199,The Tale of Despereaux,2008,12,Adventure,Larger Than Life Productions,93,en,60000000.0,90482317.0,50877145.0,87440271.0,131863306.0,1.508,False,0.5623,$50-100M,the_numbers,True
 13990,The Wackness,2008,7,Drama,SBK Pictures,99,en,6000000.0,3330012.0,2077046.0,8744027.0,4852953.0,0.555,False,0.6237,Under $10M,the_numbers,True
-7735,The Wave,2008,3,Drama,Rat Pack Filmproduktion,107,de,7500000.0,19000000.0,,10930034.0,27689419.0,2.5333,True,,$10-50M,tmdb,False
+7735,The Wave,2008,3,Drama,Rat Pack Filmproduktion,107,de,7250000.0,35122948.0,,10565699.0,51186002.0,4.8445,True,,$10-50M,the_numbers,True
 13972,The Women,2008,9,Comedy,New Line Cinema,114,en,16000000.0,50103808.0,26902075.0,23317406.0,73018176.0,3.1315,True,0.5369,$10-50M,the_numbers,True
 12163,The Wrestler,2008,9,Drama,Wild Bunch,109,en,6000000.0,46634275.0,26238243.0,8744027.0,67961894.0,7.7724,True,0.5626,Under $10M,the_numbers,True
 8836,The X Files: I Want to Believe,2008,7,Drama,Ten Thirteen Productions,104,en,35000000.0,68170792.0,20982478.0,51006825.0,99347876.0,1.9477,False,0.3078,$50-100M,the_numbers,True
@@ -2845,7 +2848,7 @@ tmdb_id,title,release_year,release_month,primary_genre,primary_company,runtime,o
 37080,Mother and Child,2009,11,Drama,Mockingbird Pictures,125,en,7000000.0,6537179.0,1110509.0,10234151.0,9557497.0,0.9339,False,0.1699,$10-50M,the_numbers,True
 22805,Motherhood,2009,1,Comedy,John Wells Productions,90,en,10000000.0,723388.0,93388.0,14620216.0,1057609.0,0.0723,False,0.1291,$10-50M,the_numbers,True
 536476,Motherland,2009,2,Drama,,111,fa,10000.0,10000.0,,14620.0,14620.0,1.0,False,,Under $10M,tmdb,False
-31011,Mr. Nobody,2009,11,Science Fiction,Pan Européenne Production,141,en,47000000.0,2331721.0,,68715013.0,3409026.0,0.0496,False,,$50-100M,tmdb,False
+31011,Mr. Nobody,2009,11,Science Fiction,Pan Européenne Production,141,en,46500000.0,22254.0,3622.0,67984002.0,32536.0,0.0005,False,0.1628,$50-100M,the_numbers,True
 32909,Mulan: Rise of a Warrior,2009,11,Adventure,Starlight International Media,115,zh,12000000.0,13380561.0,,17544259.0,19562669.0,1.115,False,,$10-50M,tmdb,False
 14435,My Bloody Valentine,2009,1,Mystery,Lionsgate,101,en,14000000.0,102836002.0,51545952.0,20468302.0,150348451.0,7.3454,True,0.5012,$10-50M,the_numbers,True
 23049,My Life in Ruins,2009,6,Comedy,Fox Searchlight Pictures,95,en,17000000.0,20477425.0,8677425.0,24854366.0,29938437.0,1.2046,False,0.4238,$10-50M,the_numbers,True
@@ -2896,7 +2899,7 @@ tmdb_id,title,release_year,release_month,primary_genre,primary_company,runtime,o
 20083,Shinjuku Incident,2009,3,Drama,JCE Movies,119,cn,15000000.0,5461200.0,,21930323.0,7984392.0,0.3641,False,,$10-50M,tmdb,False
 25132,Shorts,2009,8,Family,Troublemaker Studios,89,en,20000000.0,29870801.0,20919166.0,29240431.0,43671755.0,1.4935,False,0.7003,$10-50M,the_numbers,True
 36691,Solitary Man,2009,9,Comedy,Paul Schiff Productions,90,en,12500000.0,4360548.0,4360548.0,18275269.0,6375215.0,0.3488,False,1.0,$10-50M,the_numbers,True
-32985,Solomon Kane,2009,9,Adventure,Davis Films,104,en,45000000.0,19652185.0,,65790970.0,28731918.0,0.4367,False,,$50-100M,tmdb,False
+32985,Solomon Kane,2009,9,Adventure,Davis Films,104,en,40000000.0,22024849.0,,58480862.0,32200804.0,0.5506,False,,$50-100M,the_numbers,True
 26688,Sorority Row,2009,9,Horror,Karz Entertainment,101,en,12500000.0,26735797.0,11965282.0,18275269.0,39088311.0,2.1389,False,0.4475,$10-50M,the_numbers,True
 31175,Soul Kitchen,2009,9,Drama,Corazón International,99,de,4900000.0,23347461.0,276901.0,7163906.0,34134491.0,4.7648,True,0.0119,Under $10M,the_numbers,True
 35640,Spanish Movie,2009,12,Comedy,Think Studio,83,es,33000000.0,6982465.0,,48246711.0,10208514.0,0.2116,False,,$10-50M,tmdb,False
@@ -2961,6 +2964,7 @@ tmdb_id,title,release_year,release_month,primary_genre,primary_company,runtime,o
 24271,The Maiden Heist,2009,5,Comedy,Dog Pond Productions,91,en,20000000.0,96008.0,,29240431.0,140366.0,0.0048,False,,$10-50M,tmdb,False
 10313,The Men Who Stare at Goats,2009,10,Comedy,Ruby Films,94,en,24000000.0,67348218.0,32428195.0,35088517.0,98464546.0,2.8062,True,0.4815,$10-50M,the_numbers,True
 28089,The Messenger,2009,11,Drama,Oscilloscope,113,en,6500000.0,1744952.0,1109660.0,9503140.0,2551157.0,0.2685,False,0.6359,Under $10M,the_numbers,True
+48620,The Mighty Macs,2009,10,Drama,Quaker Media,102,en,7000000.0,1891936.0,1891936.0,10234151.0,2766051.0,0.2703,False,1.0,$10-50M,the_numbers,True
 1516799,The New Workout Plan,2009,12,Comedy,Roc-A-Fella Records,8,en,1000000.0,2100000.0,,1462022.0,3070245.0,2.1,False,,Under $10M,tmdb,False
 24663,The Open Road,2009,2,Comedy,,90,en,10000000.0,19716.0,19716.0,14620216.0,28825.0,0.002,False,1.0,$10-50M,the_numbers,True
 56601,The Perfect Game,2009,11,Drama,HighRoad Entertainment,118,en,12500000.0,3931367.0,1089445.0,18275269.0,5747743.0,0.3145,False,0.2771,$10-50M,the_numbers,True
@@ -3003,7 +3007,7 @@ tmdb_id,title,release_year,release_month,primary_genre,primary_company,runtime,o
 22947,Up in the Air,2009,9,Drama,Right of Way Films,110,en,25000000.0,166842739.0,83823381.0,36550539.0,243927680.0,6.6737,True,0.5024,$10-50M,the_numbers,True
 37861,Valhalla Rising,2009,9,Adventure,BBC Film,93,en,5700000.0,731613.0,30638.0,8333523.0,1069634.0,0.1284,False,0.0419,Under $10M,the_numbers,True
 19824,Van Wilder: Freshman Year,2009,6,Comedy,Tapestry Films,100,en,6000000.0,20543.0,,8772129.0,30034.0,0.0034,False,,Under $10M,tmdb,False
-25968,Veronika Decides to Die,2009,5,Drama,Velvet Steamroller Entertainment,103,en,9000000.0,1709178.0,,13158194.0,2498855.0,0.1899,False,,$10-50M,tmdb,False
+25968,Veronika Decides to Die,2009,5,Drama,Velvet Steamroller Entertainment,103,en,9000000.0,2243.0,,13158194.0,3279.0,0.0002,False,,$10-50M,the_numbers,True
 23451,Videocracy,2009,8,Documentary,Atmo Media Network,85,en,700000.0,1179676.0,,1023415.0,1724712.0,1.6853,False,,Under $10M,tmdb,False
 30239,Vincere,2009,5,Drama,Celluloid Dreams,128,it,13000000.0,5701481.0,,19006280.0,8335688.0,0.4386,False,,$10-50M,tmdb,False
 21297,Wake Up Sid,2009,10,Comedy,Dharma Productions,138,hi,3000000.0,11000000.0,,4386065.0,16082237.0,3.6667,True,,Under $10M,tmdb,False
@@ -3058,6 +3062,7 @@ tmdb_id,title,release_year,release_month,primary_genre,primary_company,runtime,o
 371924,Benin - Probleme eines Entwicklungslandes,2010,6,,,0,de,256000.0,256000.0,,368251.0,368251.0,1.0,False,,Under $10M,tmdb,False
 151321,Best Actor,2010,12,Comedy,,155,ml,700000.0,3890000.0,,1006936.0,5595687.0,5.5571,True,,Under $10M,tmdb,False
 51423,Beyond,2010,12,Drama,YLE,99,sv,3000000.0,4800080.0,,4315439.0,6904818.0,1.6,False,,Under $10M,tmdb,False
+50037,Beyond the Black Rainbow,2010,12,Fantasy,Chromewood Productions,110,en,1100000.0,56491.0,56491.0,1582328.0,81261.0,0.0514,False,1.0,Under $10M,the_numbers,True
 57521,Black Bread,2010,10,Crime,Massa d'Or Produccions,108,ca,6000000.0,3770657.0,,8630879.0,5424014.0,0.6284,False,,Under $10M,tmdb,False
 44214,Black Swan,2010,12,Drama,Fox Searchlight Pictures,108,en,13000000.0,331266710.0,106954678.0,18700238.0,476520480.0,25.4821,True,0.3229,$10-50M,the_numbers,True
 41894,Blood Done Sign My Name,2010,2,Drama,,0,en,10000000.0,109383.0,109383.0,14384798.0,157345.0,0.0109,False,1.0,$10-50M,the_numbers,True
@@ -3146,7 +3151,7 @@ tmdb_id,title,release_year,release_month,primary_genre,primary_company,runtime,o
 44603,Hereafter,2010,10,Drama,Malpaso Productions,129,en,50000000.0,108660270.0,32746941.0,71923991.0,156305606.0,2.1732,False,0.3014,$50-100M,the_numbers,True
 44835,Hesher,2010,1,Drama,Handsomecharlie Films,106,en,7000000.0,382946.0,382946.0,10069359.0,550860.0,0.0547,False,1.0,$10-50M,the_numbers,True
 119441,"Hetalia: Axis Powers: Paint It, White!",2010,6,Animation,movic,80,ja,250000.0,1950000.0,,359620.0,2805036.0,7.8,True,,Under $10M,tmdb,False
-27584,High School,2010,6,Comedy,Parallel Media,99,en,10000000.0,221590.0,,14384798.0,318753.0,0.0222,False,,$10-50M,tmdb,False
+27584,High School,2010,6,Comedy,Parallel Media,99,en,10000000.0,248133.0,139034.0,14384798.0,356934.0,0.0248,False,0.5603,$10-50M,the_numbers,True
 321187,High School Musical: The Challenge,2010,2,Music,Total Entertainment,90,pt,50000.0,1149000.0,,71924.0,1652813.0,22.98,True,,Under $10M,tmdb,False
 37851,Hooked on the Game 2. The Next Level,2010,4,Action,,86,ru,3500000.0,2294357.0,,5034679.0,3300386.0,0.6555,False,,Under $10M,tmdb,False
 23048,Hot Tub Time Machine,2010,3,Science Fiction,United Artists,101,en,36000000.0,65967750.0,50269859.0,51785274.0,94893278.0,1.8324,False,0.762,$50-100M,the_numbers,True
@@ -3196,10 +3201,10 @@ tmdb_id,title,release_year,release_month,primary_genre,primary_company,runtime,o
 37056,Letters to Juliet,2010,5,Comedy,Summit Entertainment,105,en,30000000.0,82148538.0,53032453.0,43154395.0,118169015.0,2.7383,True,0.6456,$10-50M,the_numbers,True
 38408,Life As We Know It,2010,10,Comedy,Josephson Entertainment,114,en,38000000.0,105887837.0,53374681.0,54662233.0,152317518.0,2.7865,True,0.5041,$50-100M,the_numbers,True
 39451,Little Fockers,2010,12,Comedy,Universal Pictures,98,en,100000000.0,310650574.0,148438600.0,143847983.0,446864584.0,3.1065,True,0.4778,$100-200M,the_numbers,True
-48034,Little White Lies,2010,10,Comedy,Les Productions du Trésor,154,fr,25000000.0,48531470.0,,35961996.0,69811541.0,1.9413,False,,$10-50M,tmdb,False
+48034,Little White Lies,2010,10,Comedy,Les Productions du Trésor,154,fr,25000000.0,48530887.0,205505.0,35961996.0,69810702.0,1.9412,False,0.0042,$10-50M,the_numbers,True
 44010,Logan,2010,9,Comedy,Logan Films,94,en,135000.0,10474.0,,194195.0,15067.0,0.0776,False,,Under $10M,tmdb,False
 48838,London Boulevard,2010,11,Drama,London Boulevard,103,en,25000000.0,8307227.0,,35961996.0,11949778.0,0.3323,False,,$10-50M,tmdb,False
-40794,Loose Cannons,2010,2,Comedy,Fandango,108,it,7000000.0,8220215.0,,10069359.0,11824613.0,1.1743,False,,$10-50M,tmdb,False
+40794,Loose Cannons,2010,2,Comedy,Fandango,108,it,9100000.0,18872126.0,,13090166.0,27147173.0,2.0739,False,,$10-50M,the_numbers,True
 41382,Lottery Ticket,2010,8,Comedy,Sweepstake Productions,99,en,17000000.0,24719879.0,24719879.0,24454157.0,35559047.0,1.4541,False,1.0,$10-50M,the_numbers,True
 43347,Love & Other Drugs,2010,11,Drama,Fox 2000 Pictures,112,en,30000000.0,102716321.0,32367005.0,43154395.0,147755356.0,3.4239,True,0.3151,$10-50M,the_numbers,True
 39845,Love Ranch,2010,6,Drama,Capitol Films,117,en,25000000.0,146149.0,137885.0,35961996.0,210232.0,0.0058,False,0.9435,$10-50M,the_numbers,True
@@ -3263,6 +3268,7 @@ tmdb_id,title,release_year,release_month,primary_genre,primary_company,runtime,o
 27585,Rabbit Hole,2010,12,Drama,Olympus Pictures,91,en,5000000.0,6205034.0,2229058.0,7192399.0,8925816.0,1.241,False,0.3592,Under $10M,the_numbers,True
 38843,Ramona and Beezus,2010,7,Comedy,Dune Entertainment,103,en,15000000.0,27469621.0,26167002.0,21577197.0,39514496.0,1.8313,False,0.9526,$10-50M,the_numbers,True
 31458,Rann,2010,1,Drama,Cinergy Pictures,145,hi,7500000.0,2000000.0,,10788599.0,2876960.0,0.2667,False,,$10-50M,tmdb,False
+44092,Reign of Assassins,2010,9,Action,Lion Rock Productions,117,zh,14000000.0,11354230.0,,20138718.0,16332831.0,0.811,False,,$10-50M,the_numbers,True
 23169,Remember Me,2010,3,Drama,Summit Entertainment,113,en,16000000.0,56506120.0,19068240.0,23015677.0,81282914.0,3.5316,True,0.3375,$10-50M,the_numbers,True
 31867,Repo Men,2010,3,Action,Relativity Media,111,en,32000000.0,18195238.0,13942007.0,46031354.0,26173483.0,0.5686,False,0.7662,$10-50M,the_numbers,True
 35791,Resident Evil: Afterlife,2010,9,Action,Screen Gems,97,en,57500000.0,295874190.0,60128566.0,82712590.0,425609054.0,5.1456,True,0.2032,$50-100M,the_numbers,True
@@ -3424,13 +3430,14 @@ tmdb_id,title,release_year,release_month,primary_genre,primary_company,runtime,o
 48231,A Dangerous Method,2011,9,Drama,Dangerous Method Film AG,99,en,20000000.0,14807531.0,5702083.0,27893827.0,20651936.0,0.7404,False,0.3851,$10-50M,the_numbers,True
 85435,A Few Best Men,2011,10,Comedy,Screen Australia,97,en,15000000.0,17224539.0,,20920371.0,24022916.0,1.1483,False,,$10-50M,the_numbers,True
 81390,A Lonely Place to Die,2011,4,Adventure,Carnaby International,99,en,4000000.0,442550.0,,5578765.0,617221.0,0.1106,False,,Under $10M,the_numbers,True
-77459,A Monster in Paris,2011,10,Adventure,EuropaCorp,90,fr,25000000.0,26611650.0,,34867284.0,37115039.0,1.0645,False,,$10-50M,tmdb,False
+77459,A Monster in Paris,2011,10,Adventure,EuropaCorp,90,fr,40000000.0,27000219.0,,55787655.0,37656972.0,0.675,False,,$50-100M,the_numbers,True
 60243,A Separation,2011,2,Drama,Asghar Farhadi Productions,123,fa,5000000.0,24426169.0,,6973457.0,34066967.0,4.8852,True,,Under $10M,tmdb,False
 55465,A Very Harold & Kumar Christmas,2011,11,Comedy,New Line Cinema,89,en,20000000.0,36265745.0,35061031.0,27893827.0,50579522.0,1.8133,False,0.9668,$10-50M,the_numbers,True
 68016,Aadukalam,2011,1,Action,Five Star Creations,160,ta,4000000.0,6000000.0,,5578765.0,8368148.0,1.5,False,,Under $10M,tmdb,False
 72152,Aarakshan,2011,8,Drama,Base Industries Group,164,hi,6100000.0,7900000.0,,8507617.0,11018062.0,1.2951,False,,Under $10M,tmdb,False
 119123,Aaranya Kaandam,2011,6,Comedy,Capital Film Works,126,ta,780000.0,1040344.0,,1087859.0,1450959.0,1.3338,False,,Under $10M,tmdb,False
 59965,Abduction,2011,9,Thriller,Vertigo Entertainment,106,en,35000000.0,86648359.0,28087155.0,48814198.0,120847718.0,2.4757,False,0.3242,$10-50M,the_numbers,True
+74777,Absentia,2011,3,Mystery,FallBack Plan Productions,92,en,70000.0,8555.0,,97628.0,11932.0,0.1222,False,,Under $10M,the_numbers,True
 919871,Adventure,2011,10,Drama,PCN Film Produkció,85,hu,1200000.0,15468.0,,1673630.0,21573.0,0.0129,False,,Under $10M,tmdb,False
 57586,African Cats,2011,4,Documentary,Disneynature,89,en,5000000.0,30857747.0,,6973457.0,43037033.0,6.1715,True,,Under $10M,tmdb,False
 73873,Albert Nobbs,2011,12,Drama,Mockingbird Pictures,113,en,7500000.0,8539003.0,3014696.0,10460185.0,11909274.0,1.1385,False,0.3531,$10-50M,the_numbers,True
@@ -3767,6 +3774,7 @@ tmdb_id,title,release_year,release_month,primary_genre,primary_company,runtime,o
 63492,What's Your Number?,2011,9,Comedy,Regency Enterprises,106,en,20000000.0,30163785.0,14011084.0,27893827.0,42069171.0,1.5082,False,0.4645,$10-50M,the_numbers,True
 77461,Where Do We Go Now?,2011,9,Drama,Les Films des Tournelles,110,ar,21000000.0,6700000.0,,29288519.0,9344432.0,0.319,False,,$10-50M,tmdb,False
 55725,Win Win,2011,3,Drama,Next Wednesday Productions,106,en,10831173.0,10654385.0,,15106143.0,14859579.0,0.9837,False,,$10-50M,tmdb,False
+75033,Winnie Mandela,2011,9,Drama,,107,en,15000000.0,61847.0,61847.0,20920371.0,86257.0,0.0041,False,1.0,$10-50M,the_numbers,True
 51162,Winnie the Pooh,2011,4,Animation,Walt Disney Animation Studios,63,en,30000000.0,50145607.0,26692846.0,41840741.0,69937645.0,1.6715,False,0.5323,$10-50M,the_numbers,True
 1212405,"Wizard People 2: Spiders and Snakes, Dear Reader",2011,7,Comedy,,161,en,100000000.0,876688482.0,,139469137.0,1222709859.0,8.7669,True,,$100-200M,tmdb,False
 9364,Wuthering Heights,2011,9,Drama,Ecosse Films,124,en,8000000.0,2721534.0,100915.0,11157531.0,3795700.0,0.3402,False,0.0371,$10-50M,the_numbers,True
@@ -4391,6 +4399,7 @@ tmdb_id,title,release_year,release_month,primary_genre,primary_company,runtime,o
 215881,Plush,2013,9,Thriller,Reliance,98,en,2000000.0,28864.0,3080.0,2693246.0,38869.0,0.0144,False,0.1067,Under $10M,the_numbers,True
 146233,Prisoners,2013,9,Drama,Madhouse Entertainment,153,en,46000000.0,113310547.0,61002302.0,61944654.0,152586580.0,2.4633,False,0.5384,$50-100M,the_numbers,True
 49524,R.I.P.D.,2013,7,Fantasy,Universal Pictures,96,en,130000000.0,79076678.0,33618855.0,175060980.0,106486467.0,0.6083,False,0.4251,$100-200M,the_numbers,True
+193722,R100,2013,10,Comedy,Yoshimoto Kogyo,100,ja,5500000.0,24956.0,24956.0,7406426.0,33606.0,0.0045,False,1.0,Under $10M,the_numbers,True
 146216,RED 2,2013,7,Action,di Bonaventura Pictures,116,en,84000000.0,141507355.0,53262560.0,113116326.0,190557048.0,1.6846,False,0.3764,$100-200M,the_numbers,True
 191121,Raanjhanaa,2013,6,Drama,Eros International,140,hi,6400000.0,1171761.0,,8618387.0,1577920.0,0.1831,False,,Under $10M,tmdb,False
 140818,Ragnarok,2013,10,Action,Ghost VFX,93,no,6500000.0,3721345.0,,8753049.0,5011248.0,0.5725,False,,Under $10M,tmdb,False
@@ -4507,7 +4516,7 @@ tmdb_id,title,release_year,release_month,primary_genre,primary_company,runtime,o
 106646,The Wolf of Wall Street,2013,12,Crime,EMJAG Productions,180,en,100000000.0,389816136.0,116949183.0,134662292.0,524935345.0,3.8982,True,0.3,$100-200M,the_numbers,True
 76170,The Wolverine,2013,7,Action,The Donners' Company,126,en,115000000.0,416456852.0,132556852.0,154861636.0,560810344.0,3.6214,True,0.3183,$100-200M,the_numbers,True
 107985,The World's End,2013,7,Comedy,Big Talk Productions,109,en,20000000.0,47124638.0,26004851.0,26932458.0,63459118.0,2.3562,False,0.5518,$10-50M,the_numbers,True
-157841,The Young and Prodigious T.S. Spivet,2013,10,Adventure,Epithète Films,105,en,33000000.0,9494789.0,,44438556.0,12785901.0,0.2877,False,,$10-50M,tmdb,False
+157841,The Young and Prodigious T.S. Spivet,2013,10,Adventure,Epithète Films,105,en,33000000.0,357687.0,176847.0,44438556.0,481670.0,0.0108,False,0.4944,$10-50M,the_numbers,True
 157834,The Zero Theorem,2013,9,Drama,Le Pacte,107,en,8500000.0,770706.0,,11446295.0,1037850.0,0.0907,False,,$10-50M,tmdb,False
 192145,Third Person,2013,9,Drama,Corsan,137,en,28000000.0,1749201.0,,37705442.0,2355514.0,0.0625,False,,$10-50M,tmdb,False
 443329,Thirst,2013,11,Drama,RWS,102,ru,1200000.0,10130.0,,1615948.0,13641.0,0.0084,False,,Under $10M,tmdb,False
