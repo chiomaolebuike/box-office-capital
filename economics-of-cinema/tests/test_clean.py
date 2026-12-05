@@ -14,12 +14,16 @@ from src.clean import (
     build,
     check_columns,
     choose_money_source,
+    dropped_rows,
     first_item,
+    funnel,
     join_sources,
+    load_films,
     load_numbers,
     load_tmdb,
     normalise,
     numbers_key,
+    pipeline_stages,
     to_money,
     zeros_to_missing,
 )
@@ -247,3 +251,44 @@ def test_full_pipeline_output_passes_validation():
     films = build(tmdb_rows(), numbers_rows(), matches_rows(), cpi)
     assert len(films) == 2
     assert validate(films) == []
+
+
+def tmdb_all_rows():
+    """Every TMDB film, as read_tmdb returns it: tmdb_rows() plus one too old and one unreleased."""
+    extra = tmdb_rows().iloc[:2].assign(tmdb_id=[5, 6], title=["Too Old", "Not Out"],
+                                        release_year=pd.array([1995, 2020], dtype="Int64"))
+    rows = pd.concat([tmdb_rows(), extra], ignore_index=True)
+    return rows.assign(status=["Released"] * 5 + ["Rumored"])
+
+
+def test_funnel_counts_films_after_each_step():
+    stages = pipeline_stages(tmdb_all_rows(), numbers_rows(), matches_rows())
+    out = funnel(stages)
+    assert out["step"].tolist() == ["TMDB, all films", "Released 2000–2024", "Known budget and gross",
+                                    "Budget ≥ $10K", "Final table"]
+    assert out["films"].tolist() == [6, 4, 2, 2, 2]
+    assert pd.isna(out.loc[0, "matched"])               # no matching before the window
+    assert out["matched"].iloc[1:].tolist() == [2, 1, 1, 1]
+    assert (out["matched"] + out["not_matched"]).iloc[1:].tolist() == out["films"].iloc[1:].tolist()
+
+
+def test_funnel_ends_at_the_size_of_the_built_table():
+    cpi = pd.Series({2010: 218.0, 2015: 237.0, 2019: 255.7, 2022: 292.7, 2024: 313.7})
+    stages = pipeline_stages(tmdb_all_rows(), numbers_rows(), matches_rows())
+    built = build(tmdb_rows(), numbers_rows(), matches_rows(), cpi)
+    assert funnel(stages)["films"].iloc[-1] == len(built)
+
+
+def test_dropped_rows_shows_what_a_step_removed():
+    stages = pipeline_stages(tmdb_all_rows(), numbers_rows(), matches_rows())
+    assert set(dropped_rows(stages, "Released 2000–2024")["title"]) == {"Too Old", "Not Out"}
+    # No Money (no figures) and Tiny Typo (matched, but The Numbers has no gross)
+    assert set(dropped_rows(stages, "Known budget and gross")["title"]) == {"No Money", "Tiny Typo"}
+    assert dropped_rows(stages, "Budget ≥ $10K").empty
+
+
+def test_load_films_orders_budget_tiers(tmp_path):
+    path = tmp_path / "films_clean.csv"
+    pd.DataFrame({"tmdb_id": [1, 2], "budget_tier": ["$200M+", "Under $10M"]}).to_csv(path, index=False)
+    tiers = load_films(path)["budget_tier"]
+    assert tiers.cat.ordered and tiers.min() == "Under $10M"

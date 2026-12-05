@@ -13,6 +13,8 @@ Writes:
 
 Each step is a small function so it can be tested on its own (see tests/test_clean.py).
 The run prints a row count after each step, plus run time, so you can see where films drop out.
+pipeline_stages() and funnel() give the same counts as a table (notebooks/00_data_cleaning.ipynb).
+Paths are relative to the project folder, so this works from any working directory.
 """
 
 import logging
@@ -26,12 +28,14 @@ import pandas as pd
 
 log = logging.getLogger("clean")
 
-RAW = Path("data/raw")
-PROCESSED = Path("data/processed")
+PROJECT = Path(__file__).resolve().parents[1]   # economics-of-cinema/
+RAW = PROJECT / "data" / "raw"
+PROCESSED = PROJECT / "data" / "processed"
 TMDB_FILE = RAW / "TMDB_movie_dataset_v11.csv"
 NUMBERS_FILE = RAW / "the_numbers_movie_budgets_2022.csv"
 CPI_FILE = RAW / "CPIAUCSL.csv"
 MATCHES_FILE = PROCESSED / "matches.csv"
+FILMS_FILE = PROCESSED / "films_clean.csv"
 
 FIRST_YEAR, LAST_YEAR = 2000, 2024  # study window: films released 2000-2024
 BASE_YEAR = 2024                    # all real_* money is in 2024 dollars
@@ -72,22 +76,31 @@ def check_columns(found, required, source: str) -> None:
         )
 
 
-def load_tmdb(path: Path) -> pd.DataFrame:
-    """Load TMDB, keep released films in the study window."""
+def read_tmdb(path: Path = TMDB_FILE) -> pd.DataFrame:
+    """Every film in TMDB, with only the columns we use and the release date parsed."""
     header = pd.read_csv(path, nrows=0).columns
     check_columns(header, TMDB_COLUMNS, path.name)
     df = pd.read_csv(path, usecols=TMDB_COLUMNS, low_memory=False)
     log.info("TMDB loaded: %s films", f"{len(df):,}")
     df = df.rename(columns={"id": "tmdb_id"})
     df["release_date"] = pd.to_datetime(df["release_date"], errors="coerce")
-    df = add_date_parts(df, "release_date")
+    return add_date_parts(df, "release_date")
+
+
+def released_in_window(df: pd.DataFrame) -> pd.DataFrame:
+    """Keep films TMDB marks as released, in the study window."""
     in_window = df["release_year"].between(FIRST_YEAR, LAST_YEAR)
     df = df[(df["status"] == "Released") & in_window].copy()
     log.info("TMDB released, %s-%s: %s films", FIRST_YEAR, LAST_YEAR, f"{len(df):,}")
     return df
 
 
-def load_numbers(path: Path) -> pd.DataFrame:
+def load_tmdb(path: Path = TMDB_FILE) -> pd.DataFrame:
+    """Load TMDB, keep released films in the study window."""
+    return released_in_window(read_tmdb(path))
+
+
+def load_numbers(path: Path = NUMBERS_FILE) -> pd.DataFrame:
     """Load The Numbers snapshot, rename its columns and turn '$1,000' text into numbers."""
     df = pd.read_csv(path)
     simple = {c: re.sub(r"[^a-z]", "", c.lower()) for c in df.columns}
@@ -102,19 +115,34 @@ def load_numbers(path: Path) -> pd.DataFrame:
     return zeros_to_missing(df, NUMBERS_MONEY)
 
 
-def load_matches(path: Path) -> pd.DataFrame:
+def load_matches(path: Path = MATCHES_FILE) -> pd.DataFrame:
     """Load the film links written by src/match_films.py."""
     df = pd.read_csv(path)
     check_columns(df.columns, MATCH_COLUMNS, path.name)
     return df
 
 
-def load_cpi(path: Path) -> pd.Series:
+def load_cpi(path: Path = CPI_FILE) -> pd.Series:
     """Annual average CPI by year, from FRED's monthly CSV (first column = date, second = value)."""
     df = pd.read_csv(path)
     df.columns = ["date", "cpi"]
     df["year"] = pd.to_datetime(df["date"]).dt.year
     return df.groupby("year")["cpi"].mean()
+
+
+def load_sources() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.Series]:
+    """All inputs, from their usual places: (every TMDB film, The Numbers, matches, CPI).
+
+    TMDB is returned whole (about 1.5M rows, ~0.5 GB), so the funnel can start from it.
+    """
+    return read_tmdb(), load_numbers(), load_matches(), load_cpi()
+
+
+def load_films(path: Path = FILMS_FILE) -> pd.DataFrame:
+    """The finished analysis table, with budget_tier as an ordered category."""
+    df = pd.read_csv(path)
+    df["budget_tier"] = pd.Categorical(df["budget_tier"], categories=TIER_LABELS, ordered=True)
+    return df
 
 
 # ---------- Small reusable helpers ----------
@@ -207,6 +235,7 @@ def join_sources(tmdb: pd.DataFrame, numbers: pd.DataFrame, matches: pd.DataFram
                          f"e.g. {stale.tolist()[:5]}. Rerun src/match_films.py.")
     joined = tmdb.merge(linked.drop(columns="_merge"), on="tmdb_id", how="left",
                         validate="many_to_one")
+    joined.index = tmdb.index   # a left many-to-one merge keeps rows and order: keep TMDB's row ids
     joined["matched"] = joined["numbers_key"].notna()
     log.info("Joined: %s films, %s matched to The Numbers",
              f"{len(joined):,}", f"{joined['matched'].sum():,}")
@@ -227,15 +256,29 @@ def choose_money_source(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
-def apply_rules(df: pd.DataFrame) -> pd.DataFrame:
-    """Drop unknown money, implausible budgets and duplicate films."""
+def known_money(df: pd.DataFrame) -> pd.DataFrame:
+    """Keep films whose budget and worldwide gross are both known."""
     df = df.dropna(subset=["budget", "worldwide_gross"])
     log.info("With known budget and gross: %s films", f"{len(df):,}")
+    return df
+
+
+def plausible_budget(df: pd.DataFrame) -> pd.DataFrame:
+    """Drop budgets under $10,000: usually millions typed as units."""
     df = df[df["budget"] >= MIN_BUDGET]
     log.info("Budget at least $%s: %s films", f"{MIN_BUDGET:,}", f"{len(df):,}")
+    return df
+
+
+def drop_duplicate_films(df: pd.DataFrame) -> pd.DataFrame:
     df = df.drop_duplicates("tmdb_id")
     log.info("After removing duplicates: %s films", f"{len(df):,}")
     return df
+
+
+def apply_rules(df: pd.DataFrame) -> pd.DataFrame:
+    """Drop unknown money, implausible budgets and duplicate films."""
+    return df.pipe(known_money).pipe(plausible_budget).pipe(drop_duplicate_films)
 
 
 # ---------- Step 8-9: inflation and metrics ----------
@@ -292,6 +335,45 @@ def build(tmdb: pd.DataFrame, numbers: pd.DataFrame, matches: pd.DataFrame,
     )
 
 
+# ---------- The funnel: films left after each step ----------
+
+def pipeline_stages(tmdb_all: pd.DataFrame, numbers: pd.DataFrame,
+                    matches: pd.DataFrame) -> dict[str, pd.DataFrame]:
+    """The table after each step that drops films, in order, using the same functions as build().
+
+    Starts from every TMDB film (read_tmdb, not load_tmdb). From "Released 2000-2024" on,
+    each table has `matched` and `money_source`. Inflation and metrics drop no films, so the
+    last stage has as many rows as films_clean.csv.
+    """
+    released = choose_money_source(join_sources(released_in_window(tmdb_all), numbers, matches))
+    known = known_money(released)
+    plausible = plausible_budget(known)
+    return {
+        "TMDB, all films": tmdb_all,
+        f"Released {FIRST_YEAR}–{LAST_YEAR}": released,
+        "Known budget and gross": known,
+        f"Budget ≥ ${MIN_BUDGET // 1000}K": plausible,
+        "Final table": drop_duplicate_films(plausible),
+    }
+
+
+def funnel(stages: dict[str, pd.DataFrame]) -> pd.DataFrame:
+    """Films left after each step, split into matched to The Numbers or not (where known)."""
+    rows = []
+    for step, df in stages.items():
+        matched = int(df["matched"].sum()) if "matched" in df else pd.NA
+        rows.append({"step": step, "films": len(df), "matched": matched,
+                     "not_matched": len(df) - matched if "matched" in df else pd.NA})
+    return pd.DataFrame(rows).astype({"matched": "Int64", "not_matched": "Int64"})
+
+
+def dropped_rows(stages: dict[str, pd.DataFrame], step: str) -> pd.DataFrame:
+    """The films that the given step removed: in the stage before it, not in it."""
+    names = list(stages)
+    before = stages[names[names.index(step) - 1]]
+    return before[~before.index.isin(stages[step].index)]
+
+
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     start = time.perf_counter()
@@ -312,9 +394,9 @@ def main() -> None:
     films = build(tmdb, numbers, matches, cpi)
 
     PROCESSED.mkdir(parents=True, exist_ok=True)
-    films.to_csv(PROCESSED / "films_clean.csv", index=False)
+    films.to_csv(FILMS_FILE, index=False)
     log.info("Wrote %s films to %s; %.0f%% matched to The Numbers. Took %.1fs.",
-             f"{len(films):,}", PROCESSED / "films_clean.csv",
+             f"{len(films):,}", FILMS_FILE.relative_to(PROJECT),
              100 * films["matched"].mean(), time.perf_counter() - start)
 
 

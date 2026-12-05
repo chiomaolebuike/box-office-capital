@@ -67,3 +67,10 @@ def test_an_all_missing_column():
 def test_an_empty_table():
     row = profile_table(pd.DataFrame({"a": pd.Series([], dtype=float)})).iloc[0]
     assert row["missing_pct"] == 0.0 and row["unique"] == 0
+
+
+def test_whole_numbers_stay_whole():
+    out = profile_table(pd.DataFrame({"year": [2000, 2024], "share": [0.25, 0.5]})).set_index("column")
+    assert repr(out.loc["year", "min"]) == "2000" or str(out.loc["year", "min"]) == "2000"
+    assert out.loc["share", "max"] == 0.5
+    assert out["unique"].dtype == int and out["missing_pct"].dtype == float

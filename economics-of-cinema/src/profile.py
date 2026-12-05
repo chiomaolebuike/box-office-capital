@@ -52,4 +52,6 @@ def profile_column(name: str, values: pd.Series) -> dict:
 def profile_table(df: pd.DataFrame) -> pd.DataFrame:
     """Per column: type, missing %, min and max (numbers, dates) or an example, unique values."""
     rows = [profile_column(name, df[name]) for name in df.columns]
-    return pd.DataFrame(rows, columns=PROFILE_COLUMNS)
+    # Built as object so each value keeps its own type: a year stays 2000, not 2000.0.
+    out = pd.DataFrame(rows, columns=PROFILE_COLUMNS, dtype=object)
+    return out.astype({"missing_pct": float, "unique": int})
