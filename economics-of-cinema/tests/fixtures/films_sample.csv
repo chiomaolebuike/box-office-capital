@@ -1,6 +1,7 @@
-tmdb_id,title,release_year,release_month,primary_genre,budget,worldwide_gross,domestic_gross,real_budget,gross_multiple,breakeven_flag,domestic_share,budget_tier,money_source
-101,Sample Epic,2019,7,Adventure,200000000,900000000,350000000,252000000,4.5,True,0.3889,$200M+,the_numbers
-102,Sample Drama,2015,10,Drama,20000000,30000000,18000000,27200000,1.5,False,0.6,$10-50M,the_numbers
-103,Sample Horror,2022,1,Horror,5000000,90000000,45000000,5550000,18.0,True,0.5,Under $10M,tmdb
-104,Sample Comedy,2008,6,Comedy,60000000,150000000,80000000,89400000,2.5,True,0.5333,$50-100M,the_numbers
-105,Sample Sci-Fi,2024,3,Science Fiction,150000000,210000000,,155000000,1.4,False,,$100-200M,tmdb
+tmdb_id,title,release_year,release_month,primary_genre,budget,worldwide_gross,domestic_gross,real_budget,real_gross,gross_multiple,breakeven_flag,domestic_share,budget_tier,money_source
+101,Sample Epic,2019,7,Adventure,200000000,900000000,350000000,252000000,1134000000,4.5,True,0.3889,$200M+,the_numbers
+102,Sample Drama,2015,10,Drama,20000000,30000000,18000000,27200000,40800000,1.5,False,0.6,$10-50M,the_numbers
+103,Sample Horror,2022,1,Horror,5000000,90000000,,5550000,99900000,18.0,True,,Under $10M,tmdb
+104,Sample Comedy,2008,6,Comedy,60000000,150000000,80000000,89400000,223500000,2.5,True,0.5333,$50-100M,the_numbers
+105,Sample Sci-Fi,2024,3,Science Fiction,150000000,210000000,,150000000,210000000,1.4,False,,$100-200M,tmdb
+106,Sample Sequel,2019,11,Action,50000000,20000,,63000000,25200,0.0004,False,,$50-100M,tmdb
