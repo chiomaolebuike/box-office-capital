@@ -8,7 +8,20 @@ import matplotlib.colors as mcolors  # noqa: E402
 import matplotlib.pyplot as plt  # noqa: E402
 import pandas as pd  # noqa: E402
 
-from src.charts import GREY, HIGHLIGHT, funnel_chart, ranked_bars  # noqa: E402
+from src.analysis import genre_popularity, genre_tier_grid, outcome_spread  # noqa: E402
+from src.charts import (  # noqa: E402
+    EMPTY,
+    GREY,
+    HIGHLIGHT,
+    MULTIPLE_FLOOR,
+    budget_scatter_pair,
+    funnel_chart,
+    grid_heatmap,
+    rank_slope,
+    ranked_bars,
+    risk_scatter,
+    spread_chart,
+)
 
 
 def colours(ax):
@@ -34,4 +47,90 @@ def test_ranked_bars_highlights_one_bar_largest_on_top():
     ax = fig.axes[0]
     assert [t.get_text() for t in ax.get_yticklabels()] == ["small", "middle", "big"]
     assert colours(ax) == [GREY.lower(), GREY.lower(), HIGHLIGHT.lower()]   # "big" is on top
+    plt.close(fig)
+
+
+# ---------- Acts I and II ----------
+
+def films(multiples: dict[tuple[str, str], list[float]]) -> pd.DataFrame:
+    """Hand-made films: {(genre, tier): [multiples]}, budget rising with the tier."""
+    budgets = {"Under $10M": 5e6, "$10-50M": 20e6, "$50-100M": 70e6, "$100-200M": 150e6, "$200M+": 250e6}
+    rows = [{"primary_genre": g, "budget_tier": t, "gross_multiple": m, "breakeven_flag": m >= 2.5,
+             "real_budget": budgets[t], "real_gross": budgets[t] * m}
+            for (g, t), ms in multiples.items() for m in ms]
+    return pd.DataFrame(rows)
+
+
+def line_colours(ax):
+    return [mcolors.to_hex(line.get_color()).lower() for line in ax.lines]
+
+
+def test_spread_chart_one_row_per_group_in_order_with_n():
+    spread = outcome_spread(films({("Drama", "Under $10M"): [0.1, 1, 10],
+                                   ("Drama", "$200M+"): [2, 3, 4]}), "budget_tier")
+    spread["films"] = [3, 3]
+    fig = spread_chart(spread, "title", highlight="Under $10M")
+    ax = fig.axes[0]
+    assert [t.get_text() for t in ax.get_yticklabels()] == ["$200M+", "Under $10M"]  # first group on top
+    assert ax.get_xscale() == "log"
+    assert HIGHLIGHT.lower() in line_colours(ax)
+    assert any("n = 3" in t.get_text() for t in ax.texts)
+    assert any(t.get_text() == "median 3.0x" for t in ax.texts)
+    plt.close(fig)
+
+
+def test_spread_chart_draws_a_zero_multiple_at_the_floor():
+    spread = pd.DataFrame({"p10": [0.0], "p25": [0.5], "median": [1.0], "p75": [2.0], "p90": [4.0]},
+                          index=["Under $10M"])
+    fig = spread_chart(spread, "title")
+    assert min(min(line.get_xdata()) for line in fig.axes[0].lines) == MULTIPLE_FLOOR
+    plt.close(fig)
+
+
+def test_budget_scatter_pair_shows_gross_and_multiple_with_correlations():
+    df = films({("Drama", "Under $10M"): [0.5, 2.0], ("Drama", "$200M+"): [2.0, 4.0]})
+    df["budget_tier"] = pd.Categorical(df["budget_tier"], ["Under $10M", "$200M+"], ordered=True)
+    fig = budget_scatter_pair(df, "title", pd.Series({"real_gross": 0.78, "gross_multiple": 0.06}))
+    left, right = fig.axes
+    assert "Spearman 0.78" in left.get_title(loc="left") and "Spearman 0.06" in right.get_title(loc="left")
+    assert left.get_yscale() == right.get_yscale() == "log"
+    medians = [line for line in right.lines if mcolors.to_hex(line.get_color()).lower() == HIGHLIGHT.lower()]
+    assert list(medians[0].get_ydata()) == [1.25, 3.0]       # tier medians of the multiple
+    plt.close(fig)
+
+
+def test_grid_heatmap_greys_thin_cells_and_shows_n_everywhere():
+    df = films({("Drama", "Under $10M"): [1.0] * 40 + [3.0] * 20, ("Drama", "$200M+"): [3.0] * 5})
+    grid = genre_tier_grid(df)
+    fig = grid_heatmap(grid, "title")
+    ax = fig.axes[0]
+    assert len(ax.patches) == len(grid)                      # one square per cell
+    fills = colours(ax)
+    assert fills.count(EMPTY.lower()) == len(grid) - 1       # only one cell has 30+ films
+    texts = [t.get_text() for t in ax.texts]
+    assert "n=60" in texts and "n=5" in texts and "n=0" in texts
+    assert "1.0x" in texts                                   # the readable cell's median
+    assert [t.get_text() for t in ax.get_xticklabels()][0] == "Under $10M"   # tiers in order
+    plt.close(fig)
+
+
+def test_rank_slope_highlights_the_named_genres():
+    df = films({("Drama", "Under $10M"): [1.0] * 150, ("Horror", "Under $10M"): [3.0] * 100})
+    fig = rank_slope(genre_popularity(df), "title", highlight=["Horror"])
+    ax = fig.axes[0]
+    assert line_colours(ax) == [GREY.lower(), HIGHLIGHT.lower()]   # highlighted drawn last
+    texts = [t.get_text() for t in ax.texts]
+    assert "Drama  150 films" in texts and "3.0x  Horror" in texts
+    plt.close(fig)
+
+
+def test_risk_scatter_plots_only_readable_cells_and_labels_highlights():
+    df = films({("Drama", "Under $10M"): [0.5, 1, 2] * 40, ("Drama", "$10-50M"): [2, 3] * 20,
+                ("Drama", "$200M+"): [5.0] * 3})
+    grid = genre_tier_grid(df)
+    fig = risk_scatter(grid, "title", highlight=[("Drama", "$10-50M")])
+    ax = fig.axes[0]
+    grey, red = ax.collections
+    assert len(grey.get_offsets()) == 1 and len(red.get_offsets()) == 1   # the 3-film cell is left out
+    assert any(t.get_text().startswith("Drama, $10-50M") for t in ax.texts)
     plt.close(fig)
