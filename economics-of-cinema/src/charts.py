@@ -268,7 +268,7 @@ def grid_heatmap(grid: pd.DataFrame, title: str, subtitle: str = "", value: str 
     ax.tick_params(length=0, labelsize=9, labelcolor=INK)
     for side in ax.spines.values():
         side.set_visible(False)
-    ax.legend(handles=[Patch(color=EMPTY, label="fewer than 30 films: not read")],
+    ax.legend(handles=[Patch(facecolor=EMPTY, edgecolor=GREY, label="fewer than 30 films: not read")],
               loc="upper left", bbox_to_anchor=(0, 0), frameon=False, fontsize=9)
     fig.tight_layout()
     return fig
@@ -311,13 +311,18 @@ def rank_slope(popularity: pd.DataFrame, title: str, subtitle: str = "",
 
 
 def risk_scatter(grid: pd.DataFrame, title: str, subtitle: str = "",
-                 highlight: list[tuple[str, str]] | None = None) -> Figure:
+                 highlight: list[tuple[str, str]] | None = None,
+                 label_side: dict[tuple[str, str], str] | None = None) -> Figure:
     """Readable genre x tier cells: spread (x, log) against median multiple (y, log).
 
     Top left is the best bet (high median, narrow spread); bottom right the worst gamble.
-    Cells in `highlight` are red and labelled; the rest are grey dots.
+    Cells in `highlight` are red and labelled, to the right of the dot unless `label_side`
+    names another side ("left" or "below") for that cell; the rest are grey dots.
     """
     highlight = highlight or []
+    label_side = label_side or {}
+    placement = {"right": ((8, 0), "left", "center"), "left": ((-8, 0), "right", "center"),
+                 "below": ((-4, -8), "left", "top")}
     cells = grid[grid["enough"]]
     fig, ax = plt.subplots(figsize=(9, 6), facecolor=SURFACE)
     fig.suptitle(textwrap.fill(title, 80), x=0.02, ha="left", fontsize=13, fontweight="bold", color=INK,
@@ -331,13 +336,15 @@ def risk_scatter(grid: pd.DataFrame, title: str, subtitle: str = "",
         ax.spines[side].set_color(GREY)
     on = cells.index.isin(highlight)
     ax.scatter(cells.loc[~on, "spread"], cells.loc[~on, "median"], s=40, color=GREY,
-               edgecolors=SURFACE, linewidths=1.5)
+               edgecolors=SURFACE, linewidths=1.5, zorder=2)
     ax.scatter(cells.loc[on, "spread"], cells.loc[on, "median"], s=70, color=HIGHLIGHT,
                edgecolors=SURFACE, linewidths=2, zorder=3)
     for (genre, tier), r in cells[on].iterrows():
+        offset, ha, va = placement[label_side.get((genre, tier), "right")]
         ax.annotate(f"{genre}, {tier}\nmedian {_multiple(r['median'])}, flops {r['flop_rate']:.0%}",
-                    (r["spread"], r["median"]), xytext=(8, 0), textcoords="offset points",
-                    fontsize=8, color=INK, va="center")
+                    (r["spread"], r["median"]), xytext=offset, textcoords="offset points",
+                    fontsize=8, color=INK, ha=ha, va=va, zorder=4,
+                    bbox={"facecolor": SURFACE, "edgecolor": "none", "pad": 1, "alpha": 0.9})
     ax.set_xscale("log")
     ax.set_yscale("log")
     _log_axis(ax, "x", _tick)

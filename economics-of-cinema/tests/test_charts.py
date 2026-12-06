@@ -134,3 +134,13 @@ def test_risk_scatter_plots_only_readable_cells_and_labels_highlights():
     assert len(grey.get_offsets()) == 1 and len(red.get_offsets()) == 1   # the 3-film cell is left out
     assert any(t.get_text().startswith("Drama, $10-50M") for t in ax.texts)
     plt.close(fig)
+
+
+def test_risk_scatter_can_put_a_label_left_of_its_dot():
+    df = films({("Drama", "$10-50M"): [2, 3] * 20, ("Drama", "Under $10M"): [0.5, 1, 2] * 40})
+    fig = risk_scatter(genre_tier_grid(df), "title", highlight=[("Drama", "$10-50M"), ("Drama", "Under $10M")],
+                       label_side={("Drama", "$10-50M"): "left"})
+    sides = {t.get_text().split("\n")[0]: t.get_ha() for t in fig.axes[0].texts
+             if t.get_text().startswith("Drama")}            # the cell labels, not the 1x/2.5x lines
+    assert sides == {"Drama, $10-50M": "right", "Drama, Under $10M": "left"}   # ha=right sits to the left
+    plt.close(fig)
