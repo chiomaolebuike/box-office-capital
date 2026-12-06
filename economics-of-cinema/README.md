@@ -54,10 +54,16 @@ The data covers the two largest branches: **production budget** and **theatrical
 
 ### Key Findings
 
-> *Results coming soon. Each finding will be written as a one-line headline with the number that backs it up.*
+> *Each finding is a one-line headline with the number that backs it up. Acts III and the epilogue are still to come.*
 
-1. **Act I:** _[finding]_
-2. **Act II:** _[finding]_
+1. **Act I:** Spending more buys dollars and safety, not efficiency: \$200M+ films flop 10% of the time against 40% under \$10M, but budget barely predicts the gross multiple (Spearman 0.06). [Notebook 01](notebooks/01_act_i_the_pitch.ipynb)
+2. **Act II:** The riskiest bets are cheap ones, and the most-made genre is among the worst: \$200M+ Action is the safest bet (3.0x median, 7% flops), while \$10–50M Drama, the most crowded cell, flops 51% of the time. [Notebook 02](notebooks/02_act_ii_the_gamble.ipynb)
+
+<p align="center">
+  <img src="assets/act1_multiple_spread_by_tier.png" alt="Gross multiple by budget tier: the median rises from 1.3x to 2.8x and the spread narrows as budgets grow" width="49%">
+  <img src="assets/act2_best_bets_and_gambles.png" alt="Genre and budget cells by median multiple and spread: $200M+ Action is the safest bet, micro-budget Horror the biggest gamble" width="49%">
+</p>
+
 3. **Act III:** _[model performance + what it means]_
 4. **Epilogue:** _[which of the top five the model believed in, and which beat it]_
 
@@ -69,7 +75,7 @@ The data covers the two largest branches: **production budget** and **theatrical
 |---|---|---|
 | [Full TMDB Movies Dataset](https://www.kaggle.com/datasets/asaniczka/tmdb-movies-dataset-2023-930k-movies) (Kaggle, updated daily) | Budget, revenue, genre, release date, runtime and production companies for about 1M films | Crowdsourced, so most rows have no financial figures. Filtered to released films with valid values. |
 | [The Numbers via `classdata`](https://heike.github.io/classdata/reference/budget.html) | Budget, domestic gross and worldwide gross for 6,341 films (snapshot from Nov 2022) | CC BY 4.0, Heike Hofmann. Underlying data from the-numbers.com |
-| US CPI (BLS / FRED) | Inflation index | Used to restate all money values in 2026 dollars |
+| US CPI (BLS / FRED) | Inflation index | Used to restate all money values in 2024 dollars |
 
 **Data rules**
 - A budget or revenue of `0` or less means the figure is unknown, not zero, so those rows are excluded.
@@ -99,7 +105,7 @@ The script can also fetch TMDB through the Kaggle API if `pip install kaggle` an
 |---|---|
 | Gross multiple | Worldwide gross ÷ production budget |
 | Breakeven flag | Multiple ≥ 2.5 (sensitivity tested at 2.0 and 3.0) |
-| Real budget | Budget in 2026 dollars |
+| Real budget | Budget in 2024 dollars |
 | Domestic share | Domestic gross ÷ worldwide gross |
 
 *These are proxies for performance, not studio profit. Marketing costs, distribution fees and revenue-share deals are not public.*
@@ -135,13 +141,19 @@ box-office-capital/
     │   └── 04_epilogue_top_five.ipynb
     ├── scripts/
     │   └── validate_processed.py  # checks films_clean.csv against the data rules
+    ├── sql/                     # analysis queries, one per question (run in the notebooks via sqlite3)
+    │   ├── 01_budget_tier_summary.sql
+    │   ├── 02_genre_popularity.sql
+    │   └── 03_genre_tier_risk.sql
     ├── src/
     │   ├── download_data.py     # fetches the raw data
-    │   └── clean.py             # raw files → films_clean.csv
+    │   ├── clean.py             # raw files → films_clean.csv
+    │   ├── analysis.py          # tier, genre and genre × tier summaries for Acts I and II
+    │   └── charts.py            # the notebooks' charts, in one house style
     └── tests/                   # pytest unit tests
 ```
 
-Still to come: `sql/` (analysis queries) and `dashboard/` (Power BI file and screenshots).
+Still to come: `dashboard/` (Power BI file and screenshots).
 
 ### How to Run
 
