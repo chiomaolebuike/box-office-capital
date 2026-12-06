@@ -13,6 +13,8 @@ from src.analysis import (
     MIN_CELL_FILMS,
     OTHER,
     best_bets,
+    check_sql_matches,
+    films_db,
     genre_popularity,
     genre_tier_grid,
     group_rare_genres,
@@ -23,6 +25,8 @@ from src.analysis import (
     rank_correlation,
     rates,
     riskiest_bets,
+    run_sql,
+    sql_params,
     tier_summary,
     tiny_gross,
     with_tiers,
@@ -149,6 +153,35 @@ def test_genre_tier_grid_has_every_cell_and_marks_thin_ones():
     assert pd.isna(grid.loc[("Drama", "Under $10M"), "median"])
     assert grid.loc[(OTHER, "$10-50M"), "films"] == 10    # Music grouped into Other
     assert MIN_CELL_FILMS == 30
+
+
+# ---------- SQL ----------
+
+def test_sql_tier_summary_matches_pandas(films):
+    sql = run_sql(films_db(films), "01_budget_tier_summary.sql", sql_params())
+    assert list(sql["budget_tier"]) == TIER_LABELS                 # cheapest first
+    sens = hit_rate_sensitivity(films).drop(index="All films")
+    pandas = tier_summary(films).join(sens).rename(columns={"hit_2.0x": "hit_2_0x", "hit_3.0x": "hit_3_0x"})
+    assert check_sql_matches(sql, pandas, ["films", "hit_rate", "flop_rate", "hit_2_0x", "hit_3_0x"]) == 5
+
+
+def test_sql_genre_queries_match_pandas():
+    df = make_films([("Drama", 2.0)] * 120 + [("Drama", 0.5, "$200M+")] * 5
+                    + [("Horror", 0.9)] * 100 + [("Music", 3.0)] * 10 + [(None, 1.0)])
+    conn = films_db(with_tiers(df))
+    columns = ["films", "hit_rate", "flop_rate"]
+    pop = run_sql(conn, "02_genre_popularity.sql", sql_params())
+    assert list(pop["genre"]) == ["Drama", "Horror", OTHER]
+    assert check_sql_matches(pop, genre_popularity(df), columns) == 3
+    risk = run_sql(conn, "03_genre_tier_risk.sql", sql_params())
+    assert check_sql_matches(risk, genre_tier_grid(df), columns) == 4
+
+
+def test_check_sql_matches_catches_a_difference(films):
+    sql = run_sql(films_db(films), "01_budget_tier_summary.sql", sql_params())
+    sql.loc[0, "flop_rate"] = 0.9
+    with pytest.raises(AssertionError, match="differ"):
+        check_sql_matches(sql, tier_summary(films), ["flop_rate"])
 
 
 def test_best_and_riskiest_skip_thin_cells():

@@ -218,3 +218,26 @@ def sql_params() -> dict:
     """The rules the SQL files use, from the same constants as the pandas code."""
     return {"flop_multiple": FLOP_MULTIPLE, "min_genre_films": MIN_GENRE_FILMS,
             "hit_low": HIT_THRESHOLDS[0], "hit_high": HIT_THRESHOLDS[-1]}
+
+
+def check_sql_matches(sql: pd.DataFrame, pandas: pd.DataFrame, columns: list[str],
+                      tolerance: float = 1e-9) -> int:
+    """Raise AssertionError unless SQL and pandas give the same `columns` for the same groups.
+
+    `pandas` is indexed by the group (as rates() returns it); `sql` has the group as
+    ordinary columns with the same names. Groups with no films (n = 0 cells of the grid)
+    are left out, because SQL returns no row for them. Returns the number of rows compared.
+    """
+    pandas = pandas[pandas["films"] > 0]
+    keys = list(pandas.index.names)
+    left = sql.assign(**{k: sql[k].astype(str) for k in keys}).set_index(keys)[columns]
+    right = pandas[columns].copy()
+    right.index = pd.MultiIndex.from_frame(right.index.to_frame().astype(str)) if len(keys) > 1 \
+        else right.index.astype(str)
+    if set(left.index) != set(right.index):
+        raise AssertionError(f"different groups: only in SQL {set(left.index) - set(right.index)}, "
+                             f"only in pandas {set(right.index) - set(left.index)}")
+    diff = (left.sort_index().astype(float) - right.sort_index().astype(float)).abs()
+    if (diff > tolerance).any().any():
+        raise AssertionError(f"SQL and pandas differ:\n{diff[(diff > tolerance).any(axis=1)]}")
+    return len(left)
