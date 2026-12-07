@@ -54,7 +54,7 @@ if __package__ in (None, ""):  # run as a script: make `src.` importable
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 # One loader and one title normaliser for The Numbers, shared with clean.py
-from src.clean import load_numbers, normalise, numbers_key  # noqa: E402
+from src.clean import load_numbers, normalise, numbers_key
 
 TMDB_COLS = ["id", "imdb_id", "title", "original_title", "release_date",
              "budget", "revenue", "status", "vote_count"]
@@ -91,7 +91,7 @@ def prepare_tmdb(tm: pd.DataFrame) -> pd.DataFrame:
         tm["year"] = pd.to_datetime(tm["release_date"], errors="coerce").dt.year
     tm["norm"] = tm["title"].map(normalise)
     tm["norm_orig"] = tm["original_title"].map(normalise) if "original_title" in tm else ""
-    tm["vote_count"] = tm["vote_count"] if "vote_count" in tm else 0
+    tm["vote_count"] = tm.get("vote_count", 0)
     return tm
 
 

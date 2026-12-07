@@ -100,7 +100,7 @@ def has_title_number(title) -> bool:
 def plain_title(title) -> str:
     """A title lowercased, without a leading "The": "The Terminator" and "Terminator" match."""
     t = title.strip().lower()
-    return t[4:] if t.startswith("the ") else t
+    return t.removeprefix("the ")
 
 
 def title_stem(title) -> str | None:
