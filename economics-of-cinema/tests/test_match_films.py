@@ -7,10 +7,12 @@ from src.clean import normalise
 from src.match_films import (
     candidates,
     main,
+    match_summary,
     match_table,
     one_to_one,
     prepare_numbers,
     prepare_tmdb,
+    review_reasons,
     score,
     suggest_candidates,
     year_gap_matches,
@@ -257,3 +259,20 @@ def test_film_with_no_candidate_still_gets_a_row():
     tm = tmdb((1, "Completely Different", "2015-01-01", 1e6))
     out = suggest_candidates(num, tm, pd.DataFrame(columns=["tmdb_id", "numbers_key"]))
     assert len(out) == 1 and pd.isna(out.iloc[0]["rank"])
+
+
+# ---- summaries used by notebooks/00_data_cleaning.ipynb ---------------------
+
+def test_match_summary_and_review_reasons():
+    matches = pd.DataFrame({
+        "band": ["auto", "auto", "review", "review", "review"],
+        "review_reason": ["", "", "budgets disagree", "no TMDB budget to confirm", "budgets disagree"],
+        "decided_by": ["rules", "hand", "rules", "rules", "rules"],
+    })
+    numbers = pd.DataFrame({"release_date": pd.to_datetime(
+        ["2000-01-01"] * 8 + [None, None])})                      # 8 dated films, 2 undated
+    s = match_summary(matches, numbers)
+    assert s[["films", "matched", "auto", "review", "unmatched", "decided_by_hand"]].tolist() == [
+        8, 5, 2, 3, 3, 1]
+    assert s["match_rate"] == 5 / 8
+    assert review_reasons(matches).to_dict() == {"budgets disagree": 2, "no TMDB budget to confirm": 1}

@@ -315,6 +315,25 @@ def suggest_candidates(left: pd.DataFrame, tm: pd.DataFrame, matches: pd.DataFra
     return out.astype({"rank": "Int64", "year_tmdb": "Int64", "tmdb_id": "Int64"})
 
 
+def match_summary(matches: pd.DataFrame, numbers: pd.DataFrame) -> pd.Series:
+    """Headline figures for a matches.csv and The Numbers table (from clean.load_numbers)."""
+    films = int(numbers["release_date"].notna().sum())     # undated films are never matched
+    return pd.Series({
+        "films": films,
+        "matched": len(matches),
+        "match_rate": len(matches) / films if films else float("nan"),
+        "auto": int((matches["band"] == "auto").sum()),
+        "review": int((matches["band"] == "review").sum()),
+        "unmatched": films - len(matches),
+        "decided_by_hand": int((matches.get("decided_by") == "hand").sum()),
+    }, dtype=object)   # keep counts as whole numbers next to the rate
+
+
+def review_reasons(matches: pd.DataFrame) -> pd.Series:
+    """How many review matches there are for each reason, largest first."""
+    return matches.loc[matches["band"] == "review", "review_reason"].value_counts()
+
+
 MATCH_COLUMNS = {  # column in the scored table -> column in matches.csv
     "numbers_key_num": "numbers_key", "num_id": "num_id", "id": "tmdb_id",
     "imdb_id_tmdb": "imdb_id", "title_num": "title_num", "title_tmdb": "title_tmdb",
