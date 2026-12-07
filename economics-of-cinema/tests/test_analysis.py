@@ -14,6 +14,7 @@ from src.analysis import (
     OTHER,
     best_bets,
     check_sql_matches,
+    domestic_share_films,
     films_db,
     genre_popularity,
     genre_tier_grid,
@@ -26,9 +27,13 @@ from src.analysis import (
     rates,
     riskiest_bets,
     run_sql,
+    share_split,
+    share_summary,
+    share_trend,
     sql_params,
     tier_summary,
     tiny_gross,
+    unreported_international,
     with_tiers,
 )
 from src.clean import TIER_LABELS
@@ -192,3 +197,60 @@ def test_best_and_riskiest_skip_thin_cells():
     assert list(best_bets(grid).index) == [("Drama", "$10-50M")]
     assert list(riskiest_bets(grid).index) == [("Drama", "$10-50M")]
     assert riskiest_bets(grid)["flop_rate"].iloc[0] == 0.4
+
+
+# ---------- Act II: domestic share ----------
+
+def share_films(rows: list[tuple]) -> pd.DataFrame:
+    """Hand-made Numbers films: (release_year, domestic_share, gross_multiple, budget_tier)."""
+    return pd.DataFrame([{"release_year": y, "domestic_share": sh, "gross_multiple": m,
+                          "breakeven_flag": m >= 2.5, "budget_tier": t, "money_source": "the_numbers"}
+                         for y, sh, m, t in rows])
+
+
+def test_domestic_share_films_keeps_numbers_money_and_drops_unreported_international(films):
+    assert list(domestic_share_films(films)["tmdb_id"]) == [101, 102, 104]   # TMDB films have no share
+    full = films.assign(domestic_share=films["domestic_share"].where(films["tmdb_id"] != 102, 1.0))
+    assert list(domestic_share_films(full)["tmdb_id"]) == [101, 104]
+    assert list(unreported_international(full)["tmdb_id"]) == [102]
+
+
+def test_share_summary_percentiles_and_mean():
+    df = share_films([(2000, s, 1.0, "$10-50M") for s in [0.2, 0.4, 0.6, 0.8, 0.9]])
+    row = share_summary(df, "budget_tier").loc["$10-50M"]
+    assert row["films"] == 5
+    assert row["median"] == 0.6 and row["p25"] == 0.4 and row["p75"] == 0.8
+    assert row["mean_share"] == pytest.approx(0.58)
+
+
+def test_share_trend_falling_share_and_excluded_years():
+    df = share_films([(2000, 0.6, 1, "$10-50M"), (2005, 0.5, 1, "$10-50M"), (2010, 0.4, 1, "$10-50M"),
+                      (2020, 0.9, 1, "$10-50M")])
+    with_covid, without = share_trend(df), share_trend(df, exclude_years=[2020])
+    assert without["spearman"] == pytest.approx(-1.0)
+    assert without["change_per_decade"] == pytest.approx(-0.2)        # 0.1 less every 5 years
+    assert without["years"] == 3 and without["films"] == 3
+    assert with_covid["spearman"] > without["spearman"]               # the 2020 spike pulls it up
+
+
+def test_share_split_compares_sides_within_each_tier():
+    df = share_films([(2000, 0.8, 1.0, "$10-50M"), (2000, 0.7, 0.5, "$10-50M"),
+                      (2000, 0.3, 3.0, "$10-50M"), (2000, 0.2, 2.6, "$200M+")])
+    split = share_split(df)
+    assert split.attrs["median_share"] == 0.5
+    dom = split.loc[("$10-50M", "More domestic")]
+    assert dom["films"] == 2 and dom["hit_rate"] == 0 and dom["flop_rate"] == 0.5
+    assert dom["median_multiple"] == 0.75
+    intl = split.loc[("All tiers", "More international")]
+    assert intl["films"] == 2 and intl["hit_rate"] == 1.0
+    assert split.index[-1][0] == "All tiers"
+
+
+def test_sql_domestic_share_matches_pandas(films):
+    full = films.assign(domestic_share=films["domestic_share"].where(films["tmdb_id"] != 102, 1.0))
+    sql = run_sql(films_db(full), "04_domestic_share.sql", sql_params())
+    share = domestic_share_films(full)
+    by_year = sql[sql["dimension"] == "release_year"].rename(columns={"value": "release_year"})
+    assert check_sql_matches(by_year, share_summary(share, "release_year"), ["films", "mean_share"]) == 2
+    by_tier = sql[sql["dimension"] == "budget_tier"].rename(columns={"value": "budget_tier"})
+    assert check_sql_matches(by_tier, share_summary(share, "budget_tier"), ["films", "mean_share"]) == 2

@@ -8,6 +8,7 @@ background (so charts read on GitHub in light and dark mode).
 import textwrap
 
 import matplotlib.pyplot as plt
+import numpy as np
 import pandas as pd
 from matplotlib.figure import Figure
 from matplotlib.patches import Patch
@@ -355,5 +356,121 @@ def risk_scatter(grid: pd.DataFrame, title: str, subtitle: str = "",
                   fontsize=9, color=MUTED)
     ax.set_ylabel("Median gross multiple (log)", fontsize=9, color=MUTED)
     _reference_lines(ax, axis="y")
+    fig.tight_layout()
+    return fig
+
+
+# ---------- Act II: where the money is earned (shares, linear 0-100%) ----------
+
+def _percent(x: float, _pos=None) -> str:
+    return f"{x:.0%}"
+
+
+def share_trend_chart(by_year: pd.DataFrame, title: str, subtitle: str = "",
+                      excluded_years: list[int] | None = None) -> Figure:
+    """Median domestic share per release year (red line) inside its 25th-75th percentile band (grey).
+
+    `by_year` is share_summary(..., "release_year"). Years in `excluded_years` (the COVID
+    years) are drawn as hollow points and left out of the dashed straight-line trend.
+    """
+    excluded_years = excluded_years or []
+    fig, ax = plt.subplots(figsize=(9, 4.8), facecolor=SURFACE)
+    fig.suptitle(textwrap.fill(title, 80), x=0.02, ha="left", fontsize=13, fontweight="bold", color=INK,
+                 parse_math=False)
+    if subtitle:
+        ax.set_title(subtitle, loc="left", fontsize=10, color=MUTED, pad=10, parse_math=False)
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+    for side in ("left", "bottom"):
+        ax.spines[side].set_color(GREY)
+    years = by_year.index.to_numpy()
+    ax.fill_between(years, by_year["p25"], by_year["p75"], color=GREY, alpha=0.35, linewidth=0,
+                    label="middle half of films (25th-75th percentile)")
+    kept = ~by_year.index.isin(excluded_years)
+    ax.plot(years, by_year["median"], color=HIGHLIGHT, linewidth=2, label="median film")
+    ax.plot(years[~kept], by_year.loc[~kept, "median"], "o", markersize=8, color=SURFACE,
+            markeredgecolor=HIGHLIGHT, markeredgewidth=2, zorder=3)
+    if kept.sum() >= 2:
+        slope, intercept = np.polyfit(years[kept], by_year.loc[kept, "median"], 1)
+        ax.plot(years, intercept + slope * years, color=INK, linewidth=1, linestyle=(0, (4, 3)),
+                label="straight-line trend, COVID years left out")
+    for year in excluded_years:
+        if year in by_year.index:
+            ax.axvspan(year - 0.5, year + 0.5, color=EMPTY, zorder=0)
+    if any(y in by_year.index for y in excluded_years):
+        ax.text(np.mean(excluded_years), 0.98, "COVID\nyears", transform=ax.get_xaxis_transform(),
+                ha="center", va="top", fontsize=8, color=MUTED)
+    for year in (years[0], years[kept][-1]):
+        ax.annotate(_percent(by_year.loc[year, "median"]), (year, by_year.loc[year, "median"]),
+                    xytext=(0, 8), textcoords="offset points", ha="center", fontsize=9,
+                    color=INK, fontweight="bold")
+    ax.axhline(0.5, color=MUTED, linewidth=0.8, linestyle=(0, (3, 3)), zorder=0)
+    ax.text(1.0, 0.5, " half at home", transform=ax.get_yaxis_transform(), va="center",
+            fontsize=8, color=MUTED)
+    ax.set_ylim(0, 1)
+    ax.yaxis.set_major_locator(FixedLocator([0, 0.25, 0.5, 0.75, 1]))
+    ax.yaxis.set_major_formatter(FuncFormatter(_percent))
+    ax.tick_params(length=0, labelsize=9, labelcolor=MUTED)
+    ax.set_ylabel("Domestic share of worldwide gross", fontsize=9, color=MUTED)
+    ax.legend(loc="upper left", bbox_to_anchor=(0, -0.08), ncol=3, frameon=False, fontsize=8)
+    fig.tight_layout()
+    return fig
+
+
+def share_range_chart(summary: pd.DataFrame, title: str, subtitle: str = "",
+                      highlight: str | None = None) -> Figure:
+    """One row per group: a bar from the 25th to the 75th percentile of domestic share, a dot at the median.
+
+    `summary` is share_summary() output; rows run top to bottom in the order given, each
+    labelled with its median and n. Linear 0-100% scale, with a reference line at 50%.
+    """
+    fig, ax = _frame(0.5 * len(summary) + 1.6, title, subtitle)
+    rows = summary.iloc[::-1]
+    for y, (name, r) in enumerate(rows.iterrows()):
+        colour = HIGHLIGHT if name == highlight else GREY
+        ax.plot([r["p25"], r["p75"]], [y, y], color=colour, linewidth=9, solid_capstyle="butt")
+        ax.plot(r["median"], y, "o", markersize=9, color=SURFACE, markeredgecolor=INK, markeredgewidth=2)
+        ax.text(1.02, y, f"median {_percent(r['median'])}   n = {int(r['films']):,}", va="center",
+                fontsize=9, color=INK if name == highlight else MUTED,
+                fontweight="bold" if name == highlight else "normal")
+    ax.axvline(0.5, color=MUTED, linewidth=0.8, linestyle=(0, (3, 3)), zorder=0)
+    ax.text(0.5, 1.0, "half at home", transform=ax.get_xaxis_transform(), ha="center", va="bottom",
+            fontsize=8, color=MUTED)
+    ax.set_yticks(range(len(rows)), rows.index)
+    ax.set_xlim(0, 1.32)
+    ax.set_ylim(-0.6, len(rows) - 0.4)
+    ax.xaxis.set_major_locator(FixedLocator([0, 0.25, 0.5, 0.75, 1]))
+    ax.xaxis.set_major_formatter(FuncFormatter(_percent))
+    ax.tick_params(axis="x", length=0, labelsize=9, labelcolor=MUTED)
+    ax.spines["bottom"].set_visible(False)
+    ax.legend(handles=[Patch(color=GREY, label="middle half of films (25th-75th percentile)")],
+              loc="upper left", bbox_to_anchor=(0, -0.12), frameon=False, fontsize=9)
+    fig.tight_layout()
+    return fig
+
+
+def split_bars(table: pd.DataFrame, title: str, subtitle: str = "", fmt=_percent,
+               highlight: str | None = None) -> Figure:
+    """Paired horizontal bars: one row per group (top to bottom in the order given), one bar per column.
+
+    `table` has groups as rows (e.g. budget tiers) and two columns (e.g. "More domestic",
+    "More international"). The column named `highlight` is red, the other grey; every bar
+    carries its value, and the legend names both.
+    """
+    rows = table.iloc[::-1]
+    columns = list(table.columns)
+    highlight = highlight or columns[-1]
+    fig, ax = _frame(0.7 * len(table) + 1.6, title, subtitle)
+    height = 0.36
+    for k, column in enumerate(columns):
+        colour = HIGHLIGHT if column == highlight else GREY
+        offset = (k - (len(columns) - 1) / 2) * height
+        ys = [y - offset for y in range(len(rows))]
+        ax.barh(ys, rows[column].to_numpy(), height=height - 0.04, color=colour, label=column)
+        for y, v in zip(ys, rows[column].to_numpy()):
+            ax.text(v + table.to_numpy().max() * 0.01, y, fmt(v), va="center", fontsize=9, color=INK)
+    ax.set_yticks(range(len(rows)), rows.index)
+    ax.set_xlim(0, table.to_numpy().max() * 1.15)
+    ax.legend(loc="upper left", bbox_to_anchor=(0, 0), ncol=len(columns), frameon=False, fontsize=9)
     fig.tight_layout()
     return fig

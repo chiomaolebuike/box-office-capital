@@ -1,0 +1,13 @@
+budget_tier,side,films,hit_rate,flop_rate,median_multiple
+Under $10M,More domestic,325,0.5415,0.2708,3.2873
+Under $10M,More international,269,0.4944,0.2677,2.4509
+$10-50M,More domestic,905,0.3856,0.3039,1.8763
+$10-50M,More international,601,0.4326,0.2945,2.0554
+$50-100M,More domestic,357,0.2857,0.2969,1.5198
+$50-100M,More international,352,0.4659,0.1847,2.3446
+$100-200M,More domestic,142,0.2465,0.338,1.5498
+$100-200M,More international,331,0.5166,0.1148,2.6211
+$200M+,More domestic,26,0.2692,0.1538,1.7372
+$200M+,More international,204,0.6275,0.049,3.0286
+All tiers,More domestic,1755,0.3812,0.2969,1.8336
+All tiers,More international,1757,0.4872,0.206,2.4339

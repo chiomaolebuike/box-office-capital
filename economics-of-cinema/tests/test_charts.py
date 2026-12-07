@@ -7,6 +7,7 @@ matplotlib.use("Agg")
 import matplotlib.colors as mcolors  # noqa: E402
 import matplotlib.pyplot as plt  # noqa: E402
 import pandas as pd  # noqa: E402
+import pytest  # noqa: E402
 
 from src.analysis import genre_popularity, genre_tier_grid, outcome_spread  # noqa: E402
 from src.charts import (  # noqa: E402
@@ -20,6 +21,9 @@ from src.charts import (  # noqa: E402
     rank_slope,
     ranked_bars,
     risk_scatter,
+    share_range_chart,
+    share_trend_chart,
+    split_bars,
     spread_chart,
 )
 
@@ -143,4 +147,47 @@ def test_risk_scatter_can_put_a_label_left_of_its_dot():
     sides = {t.get_text().split("\n")[0]: t.get_ha() for t in fig.axes[0].texts
              if t.get_text().startswith("Drama")}            # the cell labels, not the 1x/2.5x lines
     assert sides == {"Drama, $10-50M": "right", "Drama, Under $10M": "left"}   # ha=right sits to the left
+    plt.close(fig)
+
+
+
+# ---------- Act II: shares ----------
+
+def share_table(medians: dict) -> pd.DataFrame:
+    return pd.DataFrame({"films": [40] * len(medians), "p25": [m - 0.1 for m in medians.values()],
+                         "median": list(medians.values()), "p75": [m + 0.1 for m in medians.values()]},
+                        index=list(medians))
+
+
+def test_share_trend_chart_marks_covid_years_and_leaves_them_out_of_the_trend():
+    by_year = share_table({2000: 0.6, 2001: 0.5, 2002: 0.4, 2020: 0.9})
+    fig = share_trend_chart(by_year, "title", excluded_years=[2020])
+    ax = fig.axes[0]
+    median_line, hollow, trend = ax.lines[:3]
+    assert list(median_line.get_ydata()) == [0.6, 0.5, 0.4, 0.9]
+    assert list(hollow.get_xdata()) == [2020]                       # the COVID year, hollow
+    assert trend.get_ydata()[0] == pytest.approx(0.6)               # fitted on 2000-2002 only
+    assert trend.get_ydata()[2] == pytest.approx(0.4)
+    assert any("COVID" in t.get_text() for t in ax.texts)
+    plt.close(fig)
+
+
+def test_share_range_chart_rows_in_order_with_median_and_n():
+    fig = share_range_chart(share_table({"Comedy": 0.64, "Adventure": 0.40}), "title", highlight="Comedy")
+    ax = fig.axes[0]
+    assert [t.get_text() for t in ax.get_yticklabels()] == ["Adventure", "Comedy"]   # first row on top
+    assert any(t.get_text().startswith("median 64%") and "n = 40" in t.get_text() for t in ax.texts)
+    assert HIGHLIGHT.lower() in line_colours(ax)
+    plt.close(fig)
+
+
+def test_split_bars_two_bars_per_group_highlighting_one_column():
+    table = pd.DataFrame({"More domestic": [0.27, 0.54], "More international": [0.63, 0.49]},
+                         index=["$200M+", "Under $10M"])
+    fig = split_bars(table, "title")
+    ax = fig.axes[0]
+    assert len(ax.patches) == 4
+    assert colours(ax).count(HIGHLIGHT.lower()) == 2               # the last column is red by default
+    assert [t.get_text() for t in ax.get_yticklabels()] == ["Under $10M", "$200M+"]
+    assert {"63%", "27%", "54%", "49%"} <= {t.get_text() for t in ax.texts}
     plt.close(fig)
