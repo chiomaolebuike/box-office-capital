@@ -1,4 +1,5 @@
-"""The numbers behind Act I (does spending more buy success?) and Act II (which bets are riskiest?).
+"""The numbers behind Act I (does spending more buy success?) and Act II (which bets are riskiest,
+where is the money earned, and how do slate size and franchises relate to returns?).
 
     from src.analysis import tier_summary, genre_tier_grid
     from src.clean import load_films
@@ -224,22 +225,43 @@ def share_summary(df: pd.DataFrame, by: str) -> pd.DataFrame:
     })
 
 
-def share_trend(df: pd.DataFrame, exclude_years: list[int] | None = None) -> pd.Series:
-    """How the median domestic share moves with release year, leaving out `exclude_years`.
+def year_trend(yearly: pd.Series) -> pd.Series:
+    """How a yearly value moves with release year: `yearly` is indexed by year.
 
-    spearman: rank correlation of year with the yearly median (-1 = falls every year).
-    change_per_decade: slope of a straight line through the yearly medians, x 10 years,
-    in share points (-0.06 = six percentage points less domestic per decade).
+    spearman: rank correlation of year with the value (-1 = falls every year).
+    change_per_decade: slope of a straight line through the yearly values, x 10 years.
     """
-    df = df[~df["release_year"].isin(exclude_years or [])]
-    yearly = df.groupby("release_year")["domestic_share"].median()
     years = pd.Series(yearly.index, index=yearly.index, dtype=float)
     return pd.Series({
-        "years": len(yearly),
-        "films": len(df),
         "spearman": years.corr(yearly, method="spearman"),
         "change_per_decade": np.polyfit(yearly.index, yearly.to_numpy(), 1)[0] * 10,
     })
+
+
+def share_trend(df: pd.DataFrame, exclude_years: list[int] | None = None) -> pd.Series:
+    """How the median domestic share moves with release year, leaving out `exclude_years`.
+
+    years, films, and year_trend() of the yearly median: change_per_decade is in share
+    points (-0.06 = six percentage points less domestic per decade).
+    """
+    df = df[~df["release_year"].isin(exclude_years or [])]
+    yearly = df.groupby("release_year")["domestic_share"].median()
+    return pd.concat([pd.Series({"years": len(yearly), "films": len(df)}), year_trend(yearly)])
+
+
+def split_by_tier(df: pd.DataFrame, side: str) -> pd.DataFrame:
+    """films, hit rate, flop rate and the median, p25, p75 and spread of the multiple per budget tier and `side`.
+
+    One row per (budget_tier, side) plus an "All tiers" row per side, so a gap between the
+    sides can be read within each tier, where budget does not drive it.
+    """
+    df = with_tiers(df)
+    columns = ["median", "p25", "p75", "spread"]
+    by_tier = rates(df, ["budget_tier", side]).join(outcome_spread(df, ["budget_tier", side])[columns])
+    overall = rates(df, side).join(outcome_spread(df, side)[columns])
+    overall.index = pd.MultiIndex.from_product([["All tiers"], overall.index], names=["budget_tier", side])
+    by_tier.index = by_tier.index.set_names(["budget_tier", side])
+    return pd.concat([by_tier, overall]).rename(columns={"median": "median_multiple"})
 
 
 def share_split(df: pd.DataFrame) -> pd.DataFrame:
@@ -248,17 +270,119 @@ def share_split(df: pd.DataFrame) -> pd.DataFrame:
     `side` is "More domestic" (share above the median of `df`) or "More international".
     One row per budget tier and side, plus "All tiers", so budget does not drive the gap.
     """
-    df = with_tiers(df)
     median = df["domestic_share"].median()
     df = df.assign(side=np.where(df["domestic_share"] > median, "More domestic", "More international"))
-    by_tier = rates(df, ["budget_tier", "side"]).join(
-        outcome_spread(df, ["budget_tier", "side"])[["median"]])
-    overall = rates(df, "side").join(outcome_spread(df, "side")[["median"]])
-    overall.index = pd.MultiIndex.from_product([["All tiers"], overall.index], names=["budget_tier", "side"])
-    by_tier.index = by_tier.index.set_names(["budget_tier", "side"])
-    out = pd.concat([by_tier, overall]).rename(columns={"median": "median_multiple"})
+    out = split_by_tier(df, "side")[["films", "hit_rate", "flop_rate", "median_multiple"]]
     out.attrs["median_share"] = median
     return out
+
+
+# ---------- Act II: industry context (#22) ----------
+#
+# Slate size: how many films a studio released in a year, counted in films_clean (its
+# primary_company). films_clean holds only films with known money, so slates are
+# undercounted, the same way every year; the raw TMDB file counts the whole catalogue
+# (shorts, TV films, home video), which grows tenfold over the window, so it is not used.
+
+SLATE_BINS = [0, 1, 3, 6, np.inf]
+SLATE_LABELS = ["1", "2-3", "4-6", "7+"]
+MIN_STUDIO_YEARS = 30          # a slate band with fewer studio-years is too thin to read
+FRANCHISE = "Franchise"
+ORIGINAL = "Original"
+
+
+def with_slate(df: pd.DataFrame) -> pd.DataFrame:
+    """Films with a primary_company, plus slate_size (its studio's films that year) and slate_band."""
+    df = with_tiers(df.dropna(subset=["primary_company"]))
+    size = df.groupby(["primary_company", "release_year"])["tmdb_id"].transform("size")
+    band = pd.cut(size, SLATE_BINS, labels=SLATE_LABELS)
+    return df.assign(slate_size=size, slate_band=band)
+
+
+def studio_years(df: pd.DataFrame) -> pd.DataFrame:
+    """One row per studio and year: films, slate_band, and the median real budget, real gross and multiple."""
+    g = with_slate(df).groupby(["primary_company", "release_year"])
+    out = pd.DataFrame({
+        "films": g.size(),
+        "median_real_budget": g["real_budget"].median(),
+        "median_real_gross": g["real_gross"].median(),
+        "median_multiple": g["gross_multiple"].median(),
+    })
+    out["slate_band"] = pd.cut(out["films"], SLATE_BINS, labels=SLATE_LABELS)
+    return out
+
+
+def slate_summary(df: pd.DataFrame, min_studio_years: int = MIN_STUDIO_YEARS) -> pd.DataFrame:
+    """One row per slate band: studio-years, studios, films, the median film's budget, gross and multiple, hit rate.
+
+    Medians are over the films in the band (each film carries its studio-year's band).
+    `enough` is False when the band has fewer than `min_studio_years` studio-years.
+    """
+    films = with_slate(df)
+    g = films.groupby("slate_band", observed=True)
+    years = studio_years(df).groupby("slate_band", observed=True)
+    out = pd.DataFrame({
+        "studio_years": years.size(),
+        "studios": films.groupby("slate_band", observed=True)["primary_company"].nunique(),
+        "median_real_budget": g["real_budget"].median(),
+        "median_real_gross": g["real_gross"].median(),
+    }).join(rates(films, "slate_band")).join(outcome_spread(films, "slate_band")[["median", "spread"]])
+    out = out.rename(columns={"median": "median_multiple"})
+    out["enough"] = out["studio_years"] >= min_studio_years
+    return out
+
+
+def slate_cutoff(summary: pd.DataFrame, column: str = "median_real_gross") -> str:
+    """The readable slate band where `column` peaks: beyond it, more films a year earn less each."""
+    return summary.loc[summary["enough"], column].idxmax()
+
+
+def slate_correlation(df: pd.DataFrame, min_films: int = 1) -> pd.Series:
+    """Spearman, over studio-years with at least `min_films` films, of slate size with gross and multiple."""
+    sy = studio_years(df)
+    sy = sy[sy["films"] >= min_films]
+    return pd.Series({
+        "studio_years": len(sy),
+        "gross_per_film": sy["films"].corr(sy["median_real_gross"], method="spearman"),
+        "multiple": sy["films"].corr(sy["median_multiple"], method="spearman"),
+    })
+
+
+def market_slate(df: pd.DataFrame, exclude_years: list[int] | None = None) -> pd.Series:
+    """Market level: Spearman, over release years, of films released with the median real gross per film."""
+    df = df[~df["release_year"].isin(exclude_years or [])]
+    g = df.groupby("release_year")
+    films, gross = g.size(), g["real_gross"].median()
+    return pd.Series({"years": len(films), "spearman": films.corr(gross, method="spearman")})
+
+
+def with_franchise(df: pd.DataFrame, flags: pd.DataFrame) -> pd.DataFrame:
+    """Films plus is_franchise and kind ("Franchise" / "Original"), from franchise_flags.csv."""
+    out = df.merge(flags[["tmdb_id", "is_franchise"]], on="tmdb_id", how="left", validate="many_to_one")
+    if out["is_franchise"].isna().any():
+        raise ValueError(f"{out['is_franchise'].isna().sum()} films have no franchise flag: "
+                         "rerun python -m src.franchise")
+    out["is_franchise"] = out["is_franchise"].astype(bool)
+    out["kind"] = np.where(out["is_franchise"], FRANCHISE, ORIGINAL)
+    return with_tiers(out)
+
+
+def franchise_share(df: pd.DataFrame, by: str = "release_year") -> pd.DataFrame:
+    """Per group: films, franchise films and the franchise share. `df` comes from with_franchise()."""
+    g = df.groupby(by, observed=True)["is_franchise"]
+    return pd.DataFrame({"films": g.size(), "franchise_films": g.sum(), "share": g.mean()})
+
+
+def franchise_trend(df: pd.DataFrame, exclude_years: list[int] | None = None) -> pd.Series:
+    """year_trend() of the yearly franchise share, leaving out `exclude_years`; in share points."""
+    df = df[~df["release_year"].isin(exclude_years or [])]
+    yearly = franchise_share(df)["share"]
+    return pd.concat([pd.Series({"years": len(yearly), "films": len(df)}), year_trend(yearly)])
+
+
+def franchise_comparison(df: pd.DataFrame) -> pd.DataFrame:
+    """Franchise vs original films per budget tier and overall: films, hit and flop rate, median multiple, spread."""
+    return split_by_tier(df, "kind")
 
 
 # ---------- SQL ----------

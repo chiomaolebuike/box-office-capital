@@ -366,14 +366,8 @@ def _percent(x: float, _pos=None) -> str:
     return f"{x:.0%}"
 
 
-def share_trend_chart(by_year: pd.DataFrame, title: str, subtitle: str = "",
-                      excluded_years: list[int] | None = None) -> Figure:
-    """Median domestic share per release year (red line) inside its 25th-75th percentile band (grey).
-
-    `by_year` is share_summary(..., "release_year"). Years in `excluded_years` (the COVID
-    years) are drawn as hollow points and left out of the dashed straight-line trend.
-    """
-    excluded_years = excluded_years or []
+def _year_frame(title: str, subtitle: str = "") -> tuple[Figure, plt.Axes]:
+    """A wide chart with release years along the bottom: left and bottom axes only."""
     fig, ax = plt.subplots(figsize=(9, 4.8), facecolor=SURFACE)
     fig.suptitle(textwrap.fill(title, 80), x=0.02, ha="left", fontsize=13, fontweight="bold", color=INK,
                  parse_math=False)
@@ -383,36 +377,96 @@ def share_trend_chart(by_year: pd.DataFrame, title: str, subtitle: str = "",
         ax.spines[side].set_visible(False)
     for side in ("left", "bottom"):
         ax.spines[side].set_color(GREY)
-    years = by_year.index.to_numpy()
-    ax.fill_between(years, by_year["p25"], by_year["p75"], color=GREY, alpha=0.35, linewidth=0,
-                    label="middle half of films (25th-75th percentile)")
-    kept = ~by_year.index.isin(excluded_years)
-    ax.plot(years, by_year["median"], color=HIGHLIGHT, linewidth=2, label="median film")
-    ax.plot(years[~kept], by_year.loc[~kept, "median"], "o", markersize=8, color=SURFACE,
+    ax.tick_params(length=0, labelsize=9, labelcolor=MUTED)
+    return fig, ax
+
+
+def _yearly_line(ax: plt.Axes, values: pd.Series, excluded_years: list[int], label: str) -> None:
+    """The yearly value as a red line, excluded years as hollow points, a dashed straight-line
+    trend fitted without them, the excluded years shaded and labelled, and the first and last
+    kept values written on the line."""
+    years = values.index.to_numpy()
+    kept = ~values.index.isin(excluded_years)
+    ax.plot(years, values, color=HIGHLIGHT, linewidth=2, label=label)
+    ax.plot(years[~kept], values[~kept], "o", markersize=8, color=SURFACE,
             markeredgecolor=HIGHLIGHT, markeredgewidth=2, zorder=3)
     if kept.sum() >= 2:
-        slope, intercept = np.polyfit(years[kept], by_year.loc[kept, "median"], 1)
+        slope, intercept = np.polyfit(years[kept], values[kept], 1)
         ax.plot(years, intercept + slope * years, color=INK, linewidth=1, linestyle=(0, (4, 3)),
                 label="straight-line trend, COVID years left out")
     for year in excluded_years:
-        if year in by_year.index:
+        if year in values.index:
             ax.axvspan(year - 0.5, year + 0.5, color=EMPTY, zorder=0)
-    if any(y in by_year.index for y in excluded_years):
+    if any(y in values.index for y in excluded_years):
         ax.text(np.mean(excluded_years), 0.98, "COVID\nyears", transform=ax.get_xaxis_transform(),
                 ha="center", va="top", fontsize=8, color=MUTED)
     for year in (years[0], years[kept][-1]):
-        ax.annotate(_percent(by_year.loc[year, "median"]), (year, by_year.loc[year, "median"]),
-                    xytext=(0, 8), textcoords="offset points", ha="center", fontsize=9,
-                    color=INK, fontweight="bold")
+        ax.annotate(_percent(values[year]), (year, values[year]), xytext=(0, 8),
+                    textcoords="offset points", ha="center", fontsize=9, color=INK, fontweight="bold")
+
+
+def share_trend_chart(by_year: pd.DataFrame, title: str, subtitle: str = "",
+                      excluded_years: list[int] | None = None) -> Figure:
+    """Median domestic share per release year (red line) inside its 25th-75th percentile band (grey).
+
+    `by_year` is share_summary(..., "release_year"). Years in `excluded_years` (the COVID
+    years) are drawn as hollow points and left out of the dashed straight-line trend.
+    """
+    excluded_years = excluded_years or []
+    fig, ax = _year_frame(title, subtitle)
+    ax.fill_between(by_year.index.to_numpy(), by_year["p25"], by_year["p75"], color=GREY, alpha=0.35,
+                    linewidth=0, label="middle half of films (25th-75th percentile)")
+    _yearly_line(ax, by_year["median"], excluded_years, "median film")
     ax.axhline(0.5, color=MUTED, linewidth=0.8, linestyle=(0, (3, 3)), zorder=0)
     ax.text(1.0, 0.5, " half at home", transform=ax.get_yaxis_transform(), va="center",
             fontsize=8, color=MUTED)
     ax.set_ylim(0, 1)
     ax.yaxis.set_major_locator(FixedLocator([0, 0.25, 0.5, 0.75, 1]))
     ax.yaxis.set_major_formatter(FuncFormatter(_percent))
-    ax.tick_params(length=0, labelsize=9, labelcolor=MUTED)
     ax.set_ylabel("Domestic share of worldwide gross", fontsize=9, color=MUTED)
     ax.legend(loc="upper left", bbox_to_anchor=(0, -0.08), ncol=3, frameon=False, fontsize=8)
+    fig.tight_layout()
+    return fig
+
+
+def franchise_share_chart(by_year: pd.DataFrame, title: str, subtitle: str = "",
+                          excluded_years: list[int] | None = None,
+                          partial_years: list[int] | None = None) -> Figure:
+    """Share of each year's films that are franchise films (red line), with the films per year as grey bars.
+
+    `by_year` is franchise_share(): films, franchise_films, share. Years in
+    `excluded_years` (COVID) are hollow points, left out of the dashed straight-line trend.
+    Years in `partial_years` (too few films so far) are pale hollow points off the line,
+    labelled with their film count, and also left out of the trend.
+    """
+    excluded_years, partial_years = excluded_years or [], partial_years or []
+    fig, ax = _year_frame(title, subtitle)
+    full = by_year[~by_year.index.isin(partial_years)]
+    _yearly_line(ax, full["share"], excluded_years, "franchise films, share of the year's films")
+    for year in partial_years:
+        if year in by_year.index:
+            share = by_year.loc[year, "share"]
+            ax.plot(year, share, "o", markersize=8, color=SURFACE, markeredgecolor=GREY,
+                    markeredgewidth=2, zorder=3)
+            ax.annotate(f"{year}: only {int(by_year.loc[year, 'films'])} films", (year, share),
+                        xytext=(0, -14), textcoords="offset points", ha="center", fontsize=8, color=MUTED)
+    top = max(0.3, by_year["share"].max() * 1.25)
+    ax.set_ylim(0, top)
+    ax.yaxis.set_major_formatter(FuncFormatter(_percent))
+    ax.set_ylabel("Franchise films, share of all films", fontsize=9, color=MUTED)
+    films = ax.twinx()
+    films.bar(by_year.index, by_year["films"], width=0.7, color=GREY, alpha=0.35, zorder=0,
+              label="films that year (right axis)")
+    films.set_ylim(0, by_year["films"].max() * 3)     # keep the bars in the bottom third
+    films.set_zorder(ax.get_zorder() - 1)
+    ax.patch.set_visible(False)
+    for side in ("top", "left", "bottom"):
+        films.spines[side].set_visible(False)
+    films.spines["right"].set_color(GREY)
+    films.tick_params(length=0, labelsize=8, labelcolor=MUTED)
+    films.set_ylabel("Films", fontsize=9, color=MUTED)
+    handles = ax.get_legend_handles_labels()[0] + films.get_legend_handles_labels()[0]
+    ax.legend(handles=handles, loc="upper left", bbox_to_anchor=(0, -0.08), ncol=3, frameon=False, fontsize=8)
     fig.tight_layout()
     return fig
 
@@ -473,4 +527,41 @@ def split_bars(table: pd.DataFrame, title: str, subtitle: str = "", fmt=_percent
     ax.set_xlim(0, table.to_numpy().max() * 1.15)
     ax.legend(loc="upper left", bbox_to_anchor=(0, 0), ncol=len(columns), frameon=False, fontsize=9)
     fig.tight_layout()
+    return fig
+
+
+def slate_chart(summary: pd.DataFrame, title: str, subtitle: str = "", highlight: str | None = None) -> Figure:
+    """Two panels of columns by slate band: the median film's real gross (left) and multiple (right).
+
+    `summary` is slate_summary(). The band named `highlight` is red, the others grey; a band
+    without enough studio-years is drawn pale with "too few" under it. Each column carries
+    its value, each band its studio-years.
+    """
+    fig, axes = plt.subplots(1, 2, figsize=(9, 4.6), facecolor=SURFACE)
+    fig.suptitle(textwrap.fill(title, 80), x=0.02, ha="left", fontsize=13, fontweight="bold", color=INK,
+                 parse_math=False)
+    if subtitle:
+        fig.text(0.02, 0.9, subtitle, ha="left", va="top", fontsize=10, color=MUTED, parse_math=False)
+    labels = [f"{band}\n{int(n):,} studio-yrs" + ("" if ok else "\ntoo few")
+              for band, n, ok in zip(summary.index, summary["studio_years"], summary["enough"])]
+    colours = [HIGHLIGHT if band == highlight else (GREY if ok else EMPTY)
+               for band, ok in zip(summary.index, summary["enough"])]
+    panels = [("median_real_gross", "Median film's worldwide gross\n(2024 dollars)", _money),
+              ("median_multiple", "Median film's gross multiple", lambda x, _p=None: _multiple(x))]
+    for ax, (column, name, fmt) in zip(axes, panels):
+        values = summary[column].to_numpy()
+        ax.bar(range(len(values)), values, width=0.65, color=colours)
+        for x, v in enumerate(values):
+            ax.text(x, v, fmt(v), ha="center", va="bottom", fontsize=9, color=INK, fontweight="bold")
+        ax.set_xticks(range(len(values)), labels, fontsize=8, color=INK)
+        ax.set_title(name, loc="left", fontsize=10, color=INK, parse_math=False)
+        ax.set_ylim(0, values.max() * 1.18)
+        ax.yaxis.set_major_locator(NullLocator())
+        for side in ("top", "right", "left"):
+            ax.spines[side].set_visible(False)
+        ax.spines["bottom"].set_color(GREY)
+        ax.tick_params(length=0)
+    axes[0].set_xlabel("Films the studio released that year", fontsize=9, color=MUTED)
+    axes[1].set_xlabel("Films the studio released that year", fontsize=9, color=MUTED)
+    fig.tight_layout(rect=(0, 0, 1, 0.87))
     return fig

@@ -10,17 +10,23 @@ import pandas as pd
 import pytest
 
 from src.analysis import (
+    FRANCHISE,
     MIN_CELL_FILMS,
+    ORIGINAL,
     OTHER,
     best_bets,
     check_sql_matches,
     domestic_share_films,
     films_db,
+    franchise_comparison,
+    franchise_share,
+    franchise_trend,
     genre_popularity,
     genre_tier_grid,
     group_rare_genres,
     hit_label,
     hit_rate_sensitivity,
+    market_slate,
     numbers_only,
     outcome_spread,
     rank_correlation,
@@ -30,11 +36,18 @@ from src.analysis import (
     share_split,
     share_summary,
     share_trend,
+    slate_correlation,
+    slate_cutoff,
+    slate_summary,
     sql_params,
+    studio_years,
     tier_summary,
     tiny_gross,
     unreported_international,
+    with_franchise,
+    with_slate,
     with_tiers,
+    year_trend,
 )
 from src.clean import TIER_LABELS
 
@@ -254,3 +267,112 @@ def test_sql_domestic_share_matches_pandas(films):
     assert check_sql_matches(by_year, share_summary(share, "release_year"), ["films", "mean_share"]) == 2
     by_tier = sql[sql["dimension"] == "budget_tier"].rename(columns={"value": "budget_tier"})
     assert check_sql_matches(by_tier, share_summary(share, "budget_tier"), ["films", "mean_share"]) == 2
+
+
+def test_year_trend_slope_and_rank():
+    t = year_trend(pd.Series([0.1, 0.2, 0.15, 0.3], index=[2000, 2001, 2002, 2003]))
+    assert t["spearman"] == pytest.approx(0.8)
+    assert t["change_per_decade"] == pytest.approx(0.55)
+
+
+# ---------- Act II: slate size ----------
+
+def slate_films(slates: dict[str, int], year: int = 2010, multiple: float = 2.0) -> pd.DataFrame:
+    """Hand-made films: `slates` maps a studio to how many films it released in `year`."""
+    rows = []
+    for studio, n in slates.items():
+        for _ in range(n):
+            rows.append({"tmdb_id": len(rows), "primary_company": studio, "release_year": year,
+                         "real_budget": 10e6 * n, "real_gross": 10e6 * n * multiple,
+                         "gross_multiple": multiple, "breakeven_flag": multiple >= 2.5,
+                         "budget_tier": "$10-50M", "money_source": "the_numbers"})
+    return pd.DataFrame(rows)
+
+
+def test_with_slate_counts_a_studio_s_films_in_the_year_and_drops_unknown_studios():
+    df = pd.concat([slate_films({"A": 5, "B": 1}), slate_films({"A": 2}, year=2011)], ignore_index=True)
+    df.loc[len(df)] = df.iloc[0].copy().to_dict() | {"tmdb_id": 99, "primary_company": None}
+    out = with_slate(df)
+    assert len(out) == 8                                        # the film with no studio is out
+    assert out.groupby(["primary_company", "release_year"])["slate_size"].first().to_dict() == {
+        ("A", 2010): 5, ("A", 2011): 2, ("B", 2010): 1}
+    assert set(out["slate_band"].astype(str)) == {"4-6", "2-3", "1"}
+
+
+def test_studio_years_and_slate_summary_count_each_studio_year_once():
+    df = slate_films({"A": 7, "B": 4, "C": 1, "D": 1})
+    sy = studio_years(df)
+    assert sy["films"].to_dict() == {("A", 2010): 7, ("B", 2010): 4, ("C", 2010): 1, ("D", 2010): 1}
+    s = slate_summary(df, min_studio_years=2)
+    assert list(s.index) == ["1", "4-6", "7+"]                  # no 2-3 studio-years, no row
+    assert s["studio_years"].tolist() == [2, 1, 1] and s["films"].tolist() == [2, 4, 7]
+    assert s.loc["4-6", "median_real_gross"] == 80e6
+    assert s["enough"].tolist() == [True, False, False]
+
+
+def test_slate_cutoff_skips_thin_bands():
+    s = pd.DataFrame({"median_real_gross": [10, 50, 90], "enough": [True, True, False]},
+                     index=["1", "2-3", "4-6"])
+    assert slate_cutoff(s) == "2-3"
+
+
+def test_slate_correlation_and_market_level():
+    df = pd.concat([slate_films({"A": 3, "B": 2, "C": 1}),
+                    slate_films({"A": 1}, year=2011), slate_films({"A": 1, "B": 1}, year=2020)],
+                   ignore_index=True)
+    df["gross_multiple"] = df["real_budget"] / 1e7               # varies, so Spearman is defined
+    c = slate_correlation(df)
+    assert c["studio_years"] == 6 and c["gross_per_film"] == pytest.approx(1.0)
+    assert slate_correlation(df, min_films=2)["studio_years"] == 2
+    m = market_slate(df, exclude_years=[2020])
+    assert m["years"] == 2 and m["spearman"] == pytest.approx(1.0)   # more films, higher gross
+
+
+def test_sql_slate_size_matches_pandas():
+    df = slate_films({"A": 7, "B": 4, "C": 2, "D": 1}, multiple=3.0)
+    df = pd.concat([df, slate_films({"E": 1}, multiple=0.5)], ignore_index=True)
+    sql = run_sql(films_db(with_slate(df)), "05_slate_size.sql", sql_params())
+    assert check_sql_matches(sql, slate_summary(df), ["studio_years", "films", "hit_rate", "flop_rate"]) == 4
+
+
+# ---------- Act II: franchises ----------
+
+def flags_for(df: pd.DataFrame, franchise_ids: set[int]) -> pd.DataFrame:
+    return pd.DataFrame({"tmdb_id": df["tmdb_id"], "is_franchise": df["tmdb_id"].isin(franchise_ids),
+                         "reason": "test"})
+
+
+def test_with_franchise_labels_kind_and_refuses_missing_flags(films):
+    out = with_franchise(films, flags_for(films, {101, 106}))
+    assert out.set_index("tmdb_id")["kind"].to_dict() == {
+        101: FRANCHISE, 102: ORIGINAL, 103: ORIGINAL, 104: ORIGINAL, 105: ORIGINAL, 106: FRANCHISE}
+    with pytest.raises(ValueError, match="no franchise flag"):
+        with_franchise(films, flags_for(films.iloc[:3], {101}))
+
+
+def test_franchise_share_and_trend():
+    df = pd.DataFrame({"tmdb_id": range(9), "release_year": [2000] * 4 + [2010] * 4 + [2020],
+                       "is_franchise": [True, False, False, False, True, True, False, False, False]})
+    share = franchise_share(df)
+    assert share.loc[2000].tolist() == [4, 1, 0.25] and share.loc[2010, "share"] == 0.5
+    t = franchise_trend(df, exclude_years=[2020])
+    assert t["years"] == 2 and t["films"] == 8
+    assert t["change_per_decade"] == pytest.approx(0.25)
+
+
+def test_franchise_comparison_within_tiers_and_overall(films):
+    out = franchise_comparison(with_franchise(films, flags_for(films, {101, 106})))
+    assert out.loc[("$200M+", FRANCHISE), "hit_rate"] == 1.0
+    assert out.loc[("$50-100M", FRANCHISE), "flop_rate"] == 1.0
+    overall = out.loc[("All tiers", FRANCHISE)]
+    assert overall["films"] == 2 and overall["median_multiple"] == pytest.approx(2.2502)
+    assert {"p25", "p75", "spread"} <= set(out.columns)
+
+
+def test_sql_franchise_share_matches_pandas(films):
+    df = with_franchise(films, flags_for(films, {101, 106}))
+    sql = run_sql(films_db(df), "06_franchise_share.sql", sql_params())
+    for dimension, n in [("release_year", 5), ("budget_tier", 6)]:
+        part = sql[sql["dimension"] == dimension].rename(columns={"value": dimension})
+        pandas = rates(df, [dimension, "kind"])
+        assert check_sql_matches(part, pandas, ["films", "hit_rate", "flop_rate"]) == n
