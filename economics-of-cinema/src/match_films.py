@@ -16,28 +16,35 @@ Pipeline
        review  everything else: the only rows a person needs to check
   6. Write matches, unmatched films and a short report.
 
-Usage
+Every film from The Numbers gets a stable `numbers_key`: its normalised title plus
+release date ("lion king|2019-07-19"). It is written to every output file and is how
+other code (src/clean.py, data/manual/match_decisions.csv) refers to a film. `num_id`,
+the film's row number in the raw file, is kept only as a convenience column.
+
+Usage (from economics-of-cinema/)
   python src/match_films.py \
-      --numbers data/raw/the_numbers_budgets.csv \
+      --numbers data/raw/the_numbers_movie_budgets_2022.csv \
       --tmdb    data/raw/TMDB_movie_dataset_v11.csv \
       --out     data/processed
 
-Needs: pandas, rapidfuzz  (pip install pandas rapidfuzz)
+Needs: pandas, rapidfuzz  (pip install -r requirements.txt)
 """
 from __future__ import annotations
 
 import argparse
-import re
-import unicodedata
+import sys
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 from rapidfuzz import fuzz, process
 
-# ---- column names: change these if your files differ ---------------------------
-NUM_COLS = {"title": "movie", "date": "release_date", "budget": "production_budget",
-            "domestic": "domestic_gross", "worldwide": "worldwide_gross"}
+if __package__ in (None, ""):  # run as a script: make `src.` importable
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+# One loader and one title normaliser for The Numbers, shared with clean.py
+from src.clean import load_numbers, normalise, numbers_key  # noqa: E402
+
 TMDB_COLS = ["id", "imdb_id", "title", "original_title", "release_date",
              "budget", "revenue", "status", "vote_count"]
 
@@ -45,30 +52,41 @@ FUZZY_MIN = 88          # minimum title similarity (0-100) for a fuzzy candidate
 AUTO_SCORE = 92         # final score needed for the "auto" band
 BUDGET_TOLERANCE = 0.5  # budgets within +-50% count as agreeing
 
-ROMAN = {"ii": "2", "iii": "3", "iv": "4", "vi": "6", "vii": "7", "viii": "8"}
 
+def prepare_numbers(numbers: pd.DataFrame) -> pd.DataFrame:
+    """Turn the output of clean.load_numbers into the matcher's table: one row per dated film.
 
-def normalise(title: str) -> str:
-    if not isinstance(title, str):
-        return ""
-    t = re.sub(r"['\u2019\u2018`]", "", title)            # Jones’s / Jones's -> Joness
-    t = re.sub(r"(\u2026|\.\.\.)\s*$", "", t)              # drop a trailing ellipsis
-    t = unicodedata.normalize("NFKD", t).encode("ascii", "ignore").decode()
-    t = t.lower().replace("&", " and ")
-    t = re.sub(r"[^a-z0-9 ]+", " ", t)
-    words = [ROMAN.get(w, w) for w in t.split()]
-    if words and words[0] in {"the", "a", "an"}:
-        words = words[1:]
-    return " ".join(words)
-
-
-def load(numbers_path: str, tmdb_path: str) -> tuple[pd.DataFrame, pd.DataFrame]:
-    num = pd.read_csv(numbers_path).rename(columns={v: k for k, v in NUM_COLS.items()})
-    num["num_id"] = np.arange(len(num))
-    num["year"] = pd.to_datetime(num["date"], errors="coerce").dt.year
-    for c in ("budget", "domestic", "worldwide"):
-        num[c] = pd.to_numeric(num[c].astype(str).str.replace(r"[$,]", "", regex=True), errors="coerce")
+    `num_id` is the row number in the raw file. Films with no release date are dropped:
+    without a year there is nothing to block candidates on.
+    """
+    num = numbers.rename(columns={"release_date": "date", "release_year": "year",
+                                  "tn_budget": "budget", "tn_domestic_gross": "domestic",
+                                  "tn_worldwide_gross": "worldwide"})
+    num = num.assign(num_id=np.arange(len(num))).dropna(subset=["date"]).copy()
+    num["year"] = num["year"].astype(int)
     num["norm"] = num["title"].map(normalise)
+    num["numbers_key"] = numbers_key(num["title"], num["date"])
+    if num["numbers_key"].duplicated().any():
+        dupes = num.loc[num["numbers_key"].duplicated(keep=False), "numbers_key"].unique()
+        raise ValueError(f"numbers_key is not unique for: {list(dupes)[:10]}")
+    return num.reset_index(drop=True)
+
+
+def prepare_tmdb(tm: pd.DataFrame) -> pd.DataFrame:
+    """Add the release year and normalised titles to a TMDB table."""
+    tm = tm.copy()
+    if "year" not in tm:
+        tm["year"] = pd.to_datetime(tm["release_date"], errors="coerce").dt.year
+    tm["norm"] = tm["title"].map(normalise)
+    tm["norm_orig"] = tm["original_title"].map(normalise) if "original_title" in tm else ""
+    tm["vote_count"] = tm["vote_count"] if "vote_count" in tm else 0
+    return tm
+
+
+def load(numbers_path: str, tmdb_path: str) -> tuple[pd.DataFrame, pd.DataFrame, int]:
+    """Read both sources. Returns (numbers, tmdb, films skipped for having no release date)."""
+    raw = load_numbers(Path(numbers_path))
+    num = prepare_numbers(raw)
 
     # TMDB is ~1M rows / 680 MB: read it in chunks and keep only plausible candidates,
     # so this runs on a laptop with little free memory.
@@ -83,11 +101,8 @@ def load(numbers_path: str, tmdb_path: str) -> tuple[pd.DataFrame, pd.DataFrame]
         # one vote or a money figure. This drops most of TMDB's long tail of stubs.
         known = (ch.get("vote_count", 0) > 0) | (ch.get("budget", 0) > 0) | (ch.get("revenue", 0) > 0)
         parts.append(ch[known].drop(columns=["status"], errors="ignore"))
-    tm = pd.concat(parts, ignore_index=True)
-    tm["norm"] = tm["title"].map(normalise)
-    tm["norm_orig"] = tm["original_title"].map(normalise) if "original_title" in tm else ""
-    tm["vote_count"] = tm.get("vote_count", 0)
-    return num.dropna(subset=["year"]), tm
+    tm = prepare_tmdb(pd.concat(parts, ignore_index=True))
+    return num, tm, len(raw) - len(num)
 
 
 def candidates(num: pd.DataFrame, tm: pd.DataFrame) -> pd.DataFrame:
@@ -158,7 +173,9 @@ def score(cand: pd.DataFrame, num: pd.DataFrame, tm: pd.DataFrame) -> pd.DataFra
 
 
 def one_to_one(c: pd.DataFrame) -> pd.DataFrame:
-    c = c.sort_values("score", ascending=False)
+    # Stable order: best score first; exact ties go to the lower num_id / tmdb_id, so a
+    # rerun on the same data always picks the same pairs.
+    c = c.sort_values(["score", "num_id", "id"], ascending=[False, True, True], kind="mergesort")
     used_num, used_tmdb, keep = set(), set(), []
     for i, r in zip(c.index, c[["num_id", "id"]].itertuples(index=False)):
         if r.num_id in used_num or r.id in used_tmdb:
@@ -183,6 +200,25 @@ def one_to_one(c: pd.DataFrame) -> pd.DataFrame:
     return m
 
 
+MATCH_COLUMNS = {  # column in the scored table -> column in matches.csv
+    "numbers_key_num": "numbers_key", "num_id": "num_id", "id": "tmdb_id",
+    "imdb_id_tmdb": "imdb_id", "title_num": "title_num", "title_tmdb": "title_tmdb",
+    "year_num": "year_num", "year_tmdb": "year_tmdb", "budget_num": "budget_num",
+    "budget_tmdb": "budget_tmdb", "domestic_num": "domestic_num",
+    "worldwide_num": "worldwide_num", "match_type": "match_type",
+    "title_score": "title_score", "year_diff": "year_diff", "budget_check": "budget_check",
+    "score": "score", "runner_up_gap": "runner_up_gap", "band": "band",
+    "review_reason": "review_reason",
+}
+UNMATCHED_COLUMNS = ["numbers_key", "num_id", "title", "year", "budget"]
+
+
+def match_table(m: pd.DataFrame) -> pd.DataFrame:
+    """The columns written to matches.csv and matches_to_review.csv, in a fixed order."""
+    out = m[list(MATCH_COLUMNS)].rename(columns=MATCH_COLUMNS).reset_index(drop=True)
+    return out.astype({"year_num": "Int64", "year_tmdb": "Int64", "year_diff": "Int64"})
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--numbers", required=True)
@@ -194,21 +230,16 @@ def main() -> None:
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
 
-    num, tm = load(a.numbers, a.tmdb)
+    num, tm, skipped = load(a.numbers, a.tmdb)
     m = one_to_one(score(candidates(num, tm), num, tm))
 
-    cols = ["num_id", "id", "imdb_id_tmdb", "title_num", "title_tmdb", "year_num", "year_tmdb",
-            "budget_num", "budget_tmdb", "domestic_num", "worldwide_num", "match_type",
-            "title_score", "year_diff", "budget_check", "score", "runner_up_gap", "band",
-            "review_reason"]
-    m[cols].rename(columns={"id": "tmdb_id", "imdb_id_tmdb": "imdb_id"}) \
-        .to_csv(out / "matches.csv", index=False)
-    m.loc[m.band == "review", cols].to_csv(out / "matches_to_review.csv", index=False)
+    matches = match_table(m)
+    matches.to_csv(out / "matches.csv", index=False)
+    matches[matches["band"] == "review"].to_csv(out / "matches_to_review.csv", index=False)
     unmatched = num[~num["num_id"].isin(m["num_id"])]
-    unmatched[["num_id", "title", "year", "budget"]].to_csv(out / "unmatched_numbers.csv", index=False)
+    unmatched[UNMATCHED_COLUMNS].to_csv(out / "unmatched_numbers.csv", index=False)
 
     n = len(num)
-    skipped = len(pd.read_csv(a.numbers, usecols=[NUM_COLS["title"]])) - n
     rate = len(m) / n
     print(f"The Numbers films: {n:,} (+{skipped:,} with no release date, skipped)")
     print(f"Matched:           {len(m):,} ({rate:.1%})")

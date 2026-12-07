@@ -7,6 +7,7 @@ Reads:
     data/raw/TMDB_movie_dataset_v11.csv   (Kaggle: Full TMDB Movies Dataset)
     data/raw/the_numbers_movie_budgets_2022.csv
     data/raw/CPIAUCSL.csv                 (FRED: US CPI, monthly)
+    data/processed/matches.csv            (from src/match_films.py: run that first)
 Writes:
     data/processed/films_clean.csv
 
@@ -30,8 +31,10 @@ PROCESSED = Path("data/processed")
 TMDB_FILE = RAW / "TMDB_movie_dataset_v11.csv"
 NUMBERS_FILE = RAW / "the_numbers_movie_budgets_2022.csv"
 CPI_FILE = RAW / "CPIAUCSL.csv"
+MATCHES_FILE = PROCESSED / "matches.csv"
 
-FIRST_YEAR, LAST_YEAR = 2000, 2026
+FIRST_YEAR, LAST_YEAR = 2000, 2024  # study window: films released 2000-2024
+BASE_YEAR = 2024                    # all real_* money is in 2024 dollars
 MIN_BUDGET = 10_000
 BREAKEVEN_MULTIPLE = 2.5
 
@@ -54,6 +57,7 @@ NUMBERS_COLUMNS = {
     "worldwidegross": "tn_worldwide_gross",
 }
 NUMBERS_MONEY = ["tn_budget", "tn_domestic_gross", "tn_worldwide_gross"]
+MATCH_COLUMNS = ["numbers_key", "tmdb_id", "band"]
 
 
 # ---------- Step 1-3: load and tidy each source ----------
@@ -91,10 +95,18 @@ def load_numbers(path: Path) -> pd.DataFrame:
     check_columns(df.columns, NUMBERS_COLUMNS.values(), path.name)
     df["release_date"] = pd.to_datetime(df["release_date"], errors="coerce", format="mixed")
     df = add_date_parts(df, "release_date")
+    df["numbers_key"] = numbers_key(df["title"], df["release_date"])
     for column in NUMBERS_MONEY:
         df[column] = to_money(df[column])
     log.info("The Numbers loaded: %s films", f"{len(df):,}")
     return zeros_to_missing(df, NUMBERS_MONEY)
+
+
+def load_matches(path: Path) -> pd.DataFrame:
+    """Load the film links written by src/match_films.py."""
+    df = pd.read_csv(path)
+    check_columns(df.columns, MATCH_COLUMNS, path.name)
+    return df
 
 
 def load_cpi(path: Path) -> pd.Series:
@@ -136,30 +148,65 @@ def first_item(value) -> str | None:
     return str(value).split(",")[0].strip()
 
 
-def title_key(title) -> str:
+ROMAN = {"ii": "2", "iii": "3", "iv": "4", "vi": "6", "vii": "7", "viii": "8"}
+
+
+def normalise(title) -> str:
     """Normalise a title so the same film matches across sources.
 
-    'Spider-Man: No Way Home' -> 'spidermannowayhome'
+    Case, accents, apostrophes, a trailing "…", "&" -> "and", II -> 2 and a leading
+    "The"/"A"/"An" are all ignored: "The Lion King II & Co…" -> "lion king 2 and co".
     """
-    if pd.isna(title):
+    if not isinstance(title, str):
         return ""
-    text = unicodedata.normalize("NFKD", str(title)).encode("ascii", "ignore").decode()
-    return re.sub(r"[^a-z0-9]", "", text.lower())
+    t = re.sub(r"['\u2019\u2018`]", "", title)            # Jones’s / Jones's -> Joness
+    t = re.sub(r"(\u2026|\.\.\.)\s*$", "", t)              # drop a trailing ellipsis
+    t = unicodedata.normalize("NFKD", t).encode("ascii", "ignore").decode()
+    t = t.lower().replace("&", " and ")
+    t = re.sub(r"[^a-z0-9 ]+", " ", t)
+    words = [ROMAN.get(w, w) for w in t.split()]
+    if words and words[0] in {"the", "a", "an"}:
+        words = words[1:]
+    return " ".join(words)
+
+
+def numbers_key(titles: pd.Series, dates: pd.Series) -> pd.Series:
+    """Stable id for a film from The Numbers: normalised title + "|" + release date.
+
+    ("The Lion King", 2019-07-19) -> "lion king|2019-07-19". Empty if the date is unknown.
+    """
+    day = pd.to_datetime(dates, errors="coerce").dt.strftime("%Y-%m-%d")
+    return (titles.map(normalise) + "|" + day).where(day.notna())
 
 
 # ---------- Step 4-5: match and join ----------
 
-def join_sources(tmdb: pd.DataFrame, numbers: pd.DataFrame) -> pd.DataFrame:
-    """Left-join TMDB to The Numbers on title key + release year."""
-    tmdb = tmdb.assign(title_key=tmdb["title"].map(title_key))
-    numbers = (
-        numbers.assign(title_key=numbers["title"].map(title_key))
-        .drop_duplicates(["title_key", "release_year"])
-        [["title_key", "release_year", "tn_budget", "tn_domestic_gross", "tn_worldwide_gross"]]
-    )
-    joined = tmdb.merge(numbers, on=["title_key", "release_year"], how="left",
-                        validate="many_to_one", indicator=True)
-    joined["matched"] = joined.pop("_merge").eq("both")
+def accepted_matches(matches: pd.DataFrame) -> pd.DataFrame:
+    """The links clean.py trusts: band "auto" only.
+
+    Review rows become "auto" in matches.csv once they are accepted in
+    data/manual/match_decisions.csv, so this one filter covers both.
+    """
+    links = matches.loc[matches["band"] == "auto", ["numbers_key", "tmdb_id"]]
+    for column in ("numbers_key", "tmdb_id"):
+        repeated = links.loc[links[column].duplicated(), column]
+        if len(repeated):
+            raise ValueError(f"matches.csv links {column} more than once: {repeated.tolist()[:10]}")
+    return links
+
+
+def join_sources(tmdb: pd.DataFrame, numbers: pd.DataFrame, matches: pd.DataFrame) -> pd.DataFrame:
+    """Left-join TMDB to The Numbers through matches.csv: tmdb_id -> numbers_key -> money."""
+    links = accepted_matches(matches)
+    money = numbers.dropna(subset=["numbers_key"])[["numbers_key", *NUMBERS_MONEY]]
+    linked = links.merge(money, on="numbers_key", how="left", validate="one_to_one", indicator=True)
+    stale = linked.loc[linked["_merge"] == "left_only", "numbers_key"]
+    if len(stale):
+        raise ValueError(f"{len(stale)} film(s) in matches.csv are not in The Numbers file, "
+                         f"e.g. {stale.tolist()[:5]}. Rerun src/match_films.py.")
+    joined = tmdb.merge(linked.drop(columns="_merge"), on="tmdb_id", how="left",
+                        validate="many_to_one")
+    joined["matched"] = joined["numbers_key"].notna()
     log.info("Joined: %s films, %s matched to The Numbers",
              f"{len(joined):,}", f"{joined['matched'].sum():,}")
     return joined
@@ -168,9 +215,10 @@ def join_sources(tmdb: pd.DataFrame, numbers: pd.DataFrame) -> pd.DataFrame:
 # ---------- Step 6-7: source of truth and data rules ----------
 
 def choose_money_source(df: pd.DataFrame) -> pd.DataFrame:
-    """The Numbers wins for money; TMDB fills the gaps."""
+    """The Numbers is the source of truth for money: a matched film always takes its money
+    from The Numbers (unknown stays unknown). TMDB money is used only for unmatched films."""
     df = zeros_to_missing(df, ["budget", "revenue"])
-    has_tn = df["tn_budget"].notna() & df["tn_worldwide_gross"].notna()
+    has_tn = df["matched"].astype(bool)
     df["money_source"] = np.where(has_tn, "the_numbers", "tmdb")
     df["budget"] = np.where(has_tn, df["tn_budget"], df["budget"])
     df["worldwide_gross"] = np.where(has_tn, df["tn_worldwide_gross"], df["revenue"])
@@ -191,13 +239,16 @@ def apply_rules(df: pd.DataFrame) -> pd.DataFrame:
 
 # ---------- Step 8-9: inflation and metrics ----------
 
-def adjust_for_inflation(df: pd.DataFrame, cpi: pd.Series) -> pd.DataFrame:
-    """Restate money in the latest year's dollars."""
+def adjust_for_inflation(df: pd.DataFrame, cpi: pd.Series, base_year: int = BASE_YEAR) -> pd.DataFrame:
+    """Restate money in base_year dollars (2024), using the annual average CPI."""
+    if base_year not in cpi.index:
+        raise ValueError(f"CPI has no value for the base year {base_year}. "
+                         "Update data/raw/CPIAUCSL.csv (python -m src.download_data).")
     df = df.copy()
     no_cpi = sorted(set(df["release_year"].dropna()) - set(cpi.index))
     if no_cpi:
         log.warning("No CPI for year(s) %s: real values will be empty. Update CPIAUCSL.csv.", no_cpi)
-    factor = cpi.iloc[-1] / df["release_year"].map(cpi)
+    factor = cpi.loc[base_year] / df["release_year"].map(cpi)
     df["real_budget"] = (df["budget"] * factor).round(0)
     df["real_gross"] = (df["worldwide_gross"] * factor).round(0)
     return df
@@ -220,7 +271,8 @@ OUTPUT_COLUMNS = [
 ]
 
 
-def build(tmdb: pd.DataFrame, numbers: pd.DataFrame, cpi: pd.Series) -> pd.DataFrame:
+def build(tmdb: pd.DataFrame, numbers: pd.DataFrame, matches: pd.DataFrame,
+          cpi: pd.Series) -> pd.DataFrame:
     """The whole pipeline, as one readable chain."""
     return (
         tmdb
@@ -228,7 +280,7 @@ def build(tmdb: pd.DataFrame, numbers: pd.DataFrame, cpi: pd.Series) -> pd.DataF
             primary_genre=lambda d: d["genres"].map(first_item),
             primary_company=lambda d: d["production_companies"].map(first_item),
         )
-        .pipe(join_sources, numbers)
+        .pipe(join_sources, numbers, matches)
         .pipe(choose_money_source)
         .pipe(apply_rules)
         .pipe(adjust_for_inflation, cpi)
@@ -247,13 +299,16 @@ def main() -> None:
     if missing:
         raise SystemExit(f"Raw file(s) not found: {[str(p) for p in missing]}. "
                          "See the Data section of the README.")
+    if not MATCHES_FILE.exists():
+        raise SystemExit(f"{MATCHES_FILE} not found. Run src/match_films.py first (see How to Run).")
 
     tmdb = load_tmdb(TMDB_FILE)
     log.info("TMDB table in memory: %.0f MB", tmdb.memory_usage(deep=True).sum() / 1e6)
     numbers = load_numbers(NUMBERS_FILE)
+    matches = load_matches(MATCHES_FILE)
     cpi = load_cpi(CPI_FILE)
 
-    films = build(tmdb, numbers, cpi)
+    films = build(tmdb, numbers, matches, cpi)
 
     PROCESSED.mkdir(parents=True, exist_ok=True)
     films.to_csv(PROCESSED / "films_clean.csv", index=False)
