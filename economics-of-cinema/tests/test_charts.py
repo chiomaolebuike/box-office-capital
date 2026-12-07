@@ -16,6 +16,7 @@ from src.charts import (  # noqa: E402
     HIGHLIGHT,
     MULTIPLE_FLOOR,
     budget_scatter_pair,
+    franchise_share_chart,
     funnel_chart,
     grid_heatmap,
     rank_slope,
@@ -23,6 +24,7 @@ from src.charts import (  # noqa: E402
     risk_scatter,
     share_range_chart,
     share_trend_chart,
+    slate_chart,
     split_bars,
     spread_chart,
 )
@@ -190,4 +192,31 @@ def test_split_bars_two_bars_per_group_highlighting_one_column():
     assert colours(ax).count(HIGHLIGHT.lower()) == 2               # the last column is red by default
     assert [t.get_text() for t in ax.get_yticklabels()] == ["Under $10M", "$200M+"]
     assert {"63%", "27%", "54%", "49%"} <= {t.get_text() for t in ax.texts}
+    plt.close(fig)
+
+
+def test_franchise_share_chart_keeps_partial_years_off_the_line():
+    by_year = pd.DataFrame({"films": [200, 210, 220, 60], "franchise_films": [20, 25, 40, 5]},
+                           index=[2018, 2019, 2020, 2021])
+    by_year["share"] = by_year["franchise_films"] / by_year["films"]
+    fig = franchise_share_chart(by_year, "title", excluded_years=[2020], partial_years=[2021])
+    ax = fig.axes[0]
+    line = ax.lines[0]
+    assert list(line.get_xdata()) == [2018, 2019, 2020]          # 2021 is not on the red line
+    assert mcolors.to_hex(line.get_color()).lower() == HIGHLIGHT.lower()
+    assert any("only 60 films" in t.get_text() for t in ax.texts)
+    assert len(fig.axes[1].patches) == 4                          # one bar of films per year
+    plt.close(fig)
+
+
+def test_slate_chart_highlights_one_band_and_pales_thin_ones():
+    s = pd.DataFrame({"studio_years": [500, 40, 10], "median_real_gross": [10e6, 90e6, 80e6],
+                      "median_multiple": [1.4, 2.2, 1.8], "enough": [True, True, False]},
+                     index=["1", "2-3", "4-6"])
+    fig = slate_chart(s, "title", highlight="2-3")
+    for ax in fig.axes:
+        assert colours(ax) == [GREY.lower(), HIGHLIGHT.lower(), EMPTY.lower()]
+    labels = [t.get_text() for t in fig.axes[0].get_xticklabels()]
+    assert labels[2].endswith("too few") and "40 studio-yrs" in labels[1]
+    assert [t.get_text() for t in fig.axes[1].texts] == ["1.4x", "2.2x", "1.8x"]
     plt.close(fig)
