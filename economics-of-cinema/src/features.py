@@ -87,7 +87,7 @@ STUDIO_PATTERNS = {
         r"lakeshore entertainment", r"revolution studios", r"open road films", r"annapurna pictures",
         r"a24", r"blumhouse productions", r"amblin entertainment", r"entertainment one", r"skydance",
         r"spyglass entertainment", r"participant", r"tsg entertainment", r"dune entertainment",
-        r"ratpac entertainment", r"amazon studios", r"apple studios", r"netflix",
+        r"ratpac entertainment", r"amazon( mgm)? studios", r"apple studios", r"netflix",
         r"studiocanal", r"europacorp", r"gaumont", r"path[eé]", r"yash raj films", r"t-series",
         r"toho", r"cj entertainment", r"bona film group", r"huayi brothers", r"wanda (films|pictures)",
         r"alibaba pictures",
