@@ -172,6 +172,7 @@ box-office-capital/
     │   ├── clean.py             # raw files → films_clean.csv
     │   ├── franchise.py         # flags franchise films → franchise_flags.csv
     │   ├── analysis.py          # the summaries behind Acts I and II
+    │   ├── features.py          # the pre-release modelling table for Act III
     │   └── charts.py            # the notebooks' charts, in one house style
     └── tests/                   # pytest unit tests
 ```
