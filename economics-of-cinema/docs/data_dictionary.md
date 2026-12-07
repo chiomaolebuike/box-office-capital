@@ -11,6 +11,7 @@ The tables this project builds, column by column, and the rules that shape them.
 | [`data/manual/franchise_decisions.csv`](#franchise_decisionscsv) | a person, by hand | correction to the franchise rules |
 | [`data/processed/franchise_audit.csv`](#franchise_auditcsv) | `python -m src.franchise` (first run) | film sampled for a hand check of the flags |
 | [`data/processed/act2_*.csv`](#act-ii-summary-tables-act2_csv) | notebook 02 | group in an Act II summary, for the dashboard |
+| [`data/processed/act3_*.csv`](#act-iii-model-tables-act3_csv) | notebook 03 | model score or weight, for the dashboard |
 
 Figures below are from the run of 6 December 2026. To refresh the type, missing-value and
 range figures after a rerun:
@@ -228,3 +229,14 @@ share below 99.9% (3,512 films; 355 whose international gross was not reported a
 | `act2_slate_size.csv` | 4 slate bands | `slate_band` (films the studio released that year: `1`, `2-3`, `4-6`, `7+`), `studio_years`, `studios`, `median_real_budget`, `median_real_gross`, `films`, `hit_rate`, `flop_rate`, `median_multiple`, `spread` (p75 ÷ p25 of the multiple), `enough` (at least 30 studio-years). Films with no `primary_company` (496) are left out |
 | `act2_franchise_share.csv` | 25 (2000–2024) | `release_year`, `films`, `franchise_films`, `share`. 2024 has only 65 films |
 | `act2_franchise_vs_original.csv` | 12 | `budget_tier` (5 tiers + `All tiers`), `kind` (`Franchise` / `Original`), `films`, `hit_rate`, `flop_rate`, `median_multiple`, `p25`, `p75`, `spread` |
+
+## Act III model tables (`act3_*.csv`)
+
+Written by notebook 03 for the Power BI dashboard, rounded to 4 decimals. The models are fit on
+2000–2017 and scored on the test years (2018–2019, 2022–2024) and, separately, the COVID years
+(2020–2021); see `src/features.py` (`time_split`) and `src/models.py`.
+
+| File | Rows | Columns |
+|---|---|---|
+| `act3_baseline_metrics.csv` | 6 | `set` (`train` / `test` / `covid`), `rule` (`training hit rate` or `0.5`: the cut-off above which a film is called a hit), `films`, `hit_rate` (real share of hits, 0–1), `roc_auc`, `threshold`, `called_hits`, `precision`, `recall` |
+| `act3_baseline_coefficients.csv` | 38 | `feature`, `value` (the category, `yes` for a flag, or the step for budget and runtime), `compared_with` (the reference value: Drama, September (9), Independent, `en`; `no` for a flag), `coefficient` (log odds), `odds_ratio` (exp of the coefficient). Budget is per tenfold rise in real budget, runtime per 10 minutes. Sorted by size of effect |

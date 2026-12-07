@@ -1,0 +1,39 @@
+feature,value,compared_with,coefficient,odds_ratio
+is_franchise,yes,no,0.9627,2.6188
+studio_type,Major,Independent,0.7728,2.1657
+studio_type,Mini-major,Independent,0.3893,1.4759
+genre,Animation,Drama,0.376,1.4565
+language,fr,en,-0.3369,0.714
+genre,Horror,Drama,0.3116,1.3656
+log_real_budget,10x the real budget,per step,-0.3107,0.7329
+language,ru,en,-0.3055,0.7368
+genre,Comedy,Drama,0.2954,1.3436
+studio_type,Unknown,Independent,-0.2935,0.7456
+release_month,7,9,0.2471,1.2803
+release_month,6,9,0.2349,1.2648
+language,zh,en,0.2024,1.2243
+genre,Family,Drama,0.194,1.2141
+release_month,12,9,0.1906,1.21
+genre,Other,Drama,0.1358,1.1455
+genre,Documentary,Drama,0.1233,1.1312
+release_month,2,9,0.123,1.1309
+runtime,10 more minutes,per step,0.1153,1.1222
+genre,Crime,Drama,-0.0935,0.9108
+genre,Action,Drama,-0.0873,0.9164
+genre,Fantasy,Drama,0.0871,1.091
+release_month,4,9,-0.0763,0.9266
+release_month,1,9,0.0757,1.0787
+release_month,10,9,-0.0719,0.9306
+runtime_missing,yes,no,-0.069,0.9333
+language,hi,en,-0.0573,0.9443
+release_month,11,9,0.0553,1.0568
+genre,Thriller,Drama,-0.0506,0.9507
+release_month,5,9,-0.0472,0.9539
+language,other,en,0.047,1.0481
+language,es,en,0.041,1.0419
+genre,Unknown,Drama,-0.038,0.9627
+genre,Romance,Drama,0.0324,1.0329
+release_month,8,9,0.0226,1.0228
+genre,Adventure,Drama,0.0198,1.02
+release_month,3,9,-0.0089,0.9912
+genre,Science Fiction,Drama,-0.0036,0.9964

@@ -149,7 +149,7 @@ box-office-capital/
     ├── data/
     │   ├── raw/                 # downloaded data (git-ignored)
     │   ├── manual/              # hand-check decisions: film matches and franchise flags
-    │   └── processed/           # films_clean.csv, franchise_flags.csv, act2_*.csv summaries for the dashboard
+    │   └── processed/           # films_clean.csv, franchise_flags.csv, act2_*.csv and act3_*.csv summaries for the dashboard
     ├── docs/
     │   └── data_dictionary.md   # every output file and column, and the data rules
     ├── notebooks/
@@ -173,6 +173,7 @@ box-office-capital/
     │   ├── franchise.py         # flags franchise films → franchise_flags.csv
     │   ├── analysis.py          # the summaries behind Acts I and II
     │   ├── features.py          # the pre-release modelling table for Act III
+    │   ├── models.py            # Act III models: the logistic regression baseline
     │   └── charts.py            # the notebooks' charts, in one house style
     └── tests/                   # pytest unit tests
 ```
