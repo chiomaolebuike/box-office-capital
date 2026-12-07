@@ -50,6 +50,7 @@ def flags(films) -> pd.DataFrame:
     ("Walt Disney Pictures", MAJOR), ("Pixar", MAJOR), ("New Line Cinema", MAJOR),
     ("Universal Pictures UK", MAJOR), ("Columbia Pictures", MAJOR), ("Fox Searchlight Pictures", MAJOR),
     ("Lionsgate", MINI_MAJOR), ("Lions Gate Films", MINI_MAJOR), ("A24", MINI_MAJOR),
+    ("Amazon Studios", MINI_MAJOR), ("Amazon MGM Studios", MINI_MAJOR),
     ("Pathé", MINI_MAJOR), ("Yash Raj Films", MINI_MAJOR),
     # music arms and lookalikes are not film studios of those groups
     ("Sony Music Entertainment (Japan)", INDEPENDENT), ("Columbia Records", INDEPENDENT),

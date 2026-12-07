@@ -1,0 +1,6 @@
+title,budget,chance_logistic,chance_boosting,called_hit,worldwide_gross,actual_multiple,actual_hit,why,release_date,checked
+The Odyssey,250000000,0.6019,0.4597,True,1804589435,7.2184,True,"Studio x2.20, Runtime x2.05, Budget x0.67",2026-07-17,2026-12-07
+Spider-Man: Brand New Day,225000000,0.7148,0.7404,True,2533083000,11.2581,True,"Franchise x2.54, Studio x2.20, Runtime x1.50",2026-07-31,2026-12-07
+Project Hail Mary,200000000,0.3559,0.4348,True,684639091,3.4232,True,"Runtime x1.71, Studio x1.46, Budget x0.69",2026-03-20,2026-12-07
+Marty Supreme,65000000,0.4431,0.4149,True,192406422,2.9601,True,"Runtime x1.58, Studio x1.46, Budget x0.79",2025-12-25,2026-12-07
+Obsession,750000,0.427,0.3963,True,524584259,699.4457,True,"Genre x1.50, Budget x1.38, Month x1.01",2026-05-15,2026-12-07

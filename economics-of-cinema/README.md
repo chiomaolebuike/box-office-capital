@@ -56,7 +56,7 @@ Both are answered in [notebook 02](notebooks/02_act_ii_the_gamble.ipynb) (findin
 
 ### Key Findings
 
-> *Each finding is a one-line headline with the number that backs it up. The epilogue is still to come.*
+> *Each finding is a one-line headline with the number that backs it up.*
 
 1. **Act I:** Spending more buys dollars and safety, not efficiency: \$200M+ films flop 10% of the time against 40% under \$10M, but budget barely predicts the gross multiple (Spearman 0.06). [Notebook 01](notebooks/01_act_i_the_pitch.ipynb)
 2. **Act II:** The riskiest bets are cheap ones, and the most-made genre is among the worst: \$200M+ Action is the safest bet (3.0x median, 7% flops), while \$10–50M Drama, the most crowded cell, flops 51% of the time. [Notebook 02](notebooks/02_act_ii_the_gamble.ipynb)
@@ -85,7 +85,7 @@ Both are answered in [notebook 02](notebooks/02_act_ii_the_gamble.ipynb) (findin
   <img src="assets/act3_feature_importance.png" alt="Fall in test ROC AUC when each feature is shuffled: budget, franchise, studio type and runtime matter most for both models; release month, language and missing runtime matter little" width="60%">
 </p>
 
-7. **Epilogue:** _[which of the top five the model believed in, and which beat it]_
+7. **Epilogue:** Scored as pitches, all five of the top five were called hits, and all five were. The model believed most in the franchise film (*Spider-Man: Brand New Day*, 71%) and nearly called *Project Hail Mary* a miss (36%). *Obsession* beat it: rated 43%, it earned about 700 times its \$750K budget. [Notebook 04](notebooks/04_epilogue_top_five.ipynb)
 
 **Dashboard:** _[link]_
 
@@ -153,8 +153,8 @@ box-office-capital/
     ├── assets/                  # cover image and exported charts used in this README
     ├── data/
     │   ├── raw/                 # downloaded data (git-ignored)
-    │   ├── manual/              # hand-check decisions: film matches and franchise flags
-    │   └── processed/           # films_clean.csv, franchise_flags.csv, act2_*.csv and act3_*.csv summaries for the dashboard
+    │   ├── manual/              # hand-entered data: match and franchise decisions, the top five films
+    │   └── processed/           # films_clean.csv, franchise_flags.csv, act2_*, act3_* and act4_*.csv summaries for the dashboard
     ├── docs/
     │   └── data_dictionary.md   # every output file and column, and the data rules
     ├── notebooks/
@@ -179,6 +179,7 @@ box-office-capital/
     │   ├── analysis.py          # the summaries behind Acts I and II
     │   ├── features.py          # the pre-release modelling table for Act III
     │   ├── models.py            # Act III models: logistic regression, gradient boosting, comparison
+    │   ├── epilogue.py          # scores the top five films as pitches
     │   └── charts.py            # the notebooks' charts, in one house style
     └── tests/                   # pytest unit tests
 ```

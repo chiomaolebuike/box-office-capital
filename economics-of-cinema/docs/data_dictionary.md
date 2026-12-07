@@ -12,6 +12,8 @@ The tables this project builds, column by column, and the rules that shape them.
 | [`data/processed/franchise_audit.csv`](#franchise_auditcsv) | `python -m src.franchise` (first run) | film sampled for a hand check of the flags |
 | [`data/processed/act2_*.csv`](#act-ii-summary-tables-act2_csv) | notebook 02 | group in an Act II summary, for the dashboard |
 | [`data/processed/act3_*.csv`](#act-iii-model-tables-act3_csv) | notebook 03 | model score or weight, for the dashboard |
+| [`data/manual/top_five.csv`](#top_fivecsv) | a person, by hand | one of the Epilogue's five films: pitch facts and result, with sources |
+| [`data/processed/act4_top_five_scores.csv`](#act4_top_five_scorescsv) | notebook 04 | one of the five films, scored as a pitch, for the dashboard |
 
 Figures below are from the run of 6 December 2026. To refresh the type, missing-value and
 range figures after a rerun:
@@ -242,3 +244,41 @@ Written by notebook 03 for the Power BI dashboard, rounded to 4 decimals. The mo
 | `act3_baseline_coefficients.csv` | 38 | `feature`, `value` (the category, `yes` for a flag, or the step for budget and runtime), `compared_with` (the reference value: Drama, September (9), Independent, `en`; `no` for a flag), `coefficient` (log odds), `odds_ratio` (exp of the coefficient). Budget is per tenfold rise in real budget, runtime per 10 minutes. Sorted by size of effect |
 | `act3_model_comparison.csv` | 15 | `set` (`train`, `test`, `covid`, and the test films split by money source: `test, money from The Numbers`, `test, money from TMDB`), `model` (`Always flop`, `Logistic regression`, `Gradient boosting`), then as in `act3_baseline_metrics.csv`. Every model calls a hit above the training hit rate |
 | `act3_feature_importance.csv` | 16 | `model`, `feature`, `auc_drop` (mean fall in test-year ROC AUC when the feature is shuffled, over 20 shuffles), `sd` (its standard deviation). Largest first within each model |
+
+## `top_five.csv`
+
+The Epilogue's five films, entered by hand: they came out from December 2025 on, after
+`films_clean` ends, so they are in no data file. Read by `src/epilogue.py`, which prepares them
+with the same rules as the training films (`studio_type`, `language_group`, `clean_runtime`, CPI).
+
+| Column | Type | Meaning |
+|---|---|---|
+| `title` | text | Film title; the five match `TOP_FIVE` in `src/features.py` |
+| `tmdb_id` | integer | TMDB id |
+| `release_date` | date | US wide release date (from TMDB's release dates page) |
+| `genre` | text | TMDB's first genre |
+| `runtime` | integer | Minutes, from TMDB |
+| `original_language` | text | ISO code |
+| `primary_company` | text | First production company (not the distributor), from The Numbers or IMDb, since TMDB's page does not list them |
+| `is_franchise` | true/false | Continues or remakes an earlier film (Act II's rule); `franchise_note` says why |
+| `budget` | number | Production budget, US dollars of its year, from TMDB |
+| `worldwide_gross` | number | Worldwide box office, US dollars, from TMDB, as of `checked` |
+| `checked` | date | When the figures were read |
+| `source` | text | TMDB page for the figures |
+| `note` | text | Other sources' figures where they differ, and where the production company came from |
+
+## `act4_top_five_scores.csv`
+
+Written by notebook 04. One row per film, rounded to 4 decimals.
+
+| Column | Meaning |
+|---|---|
+| `title`, `budget`, `worldwide_gross` | As in `top_five.csv` |
+| `chance_logistic` | Predicted chance of a hit (0–1) from the logistic regression, refit on all non-COVID years 2000–2024 |
+| `chance_boosting` | The same from gradient boosting, a second opinion |
+| `called_hit` | `chance_logistic` above the hit rate of the films the model learned from (0.355) |
+| `actual_multiple` | `worldwide_gross` ÷ `budget` |
+| `actual_hit` | `actual_multiple` ≥ 2.5 |
+| `why` | The three features that moved the logistic regression's odds most, as multipliers against a typical film |
+| `release_date`, `checked` | As in `top_five.csv` |
+
