@@ -238,5 +238,7 @@ Written by notebook 03 for the Power BI dashboard, rounded to 4 decimals. The mo
 
 | File | Rows | Columns |
 |---|---|---|
-| `act3_baseline_metrics.csv` | 6 | `set` (`train` / `test` / `covid`), `rule` (`training hit rate` or `0.5`: the cut-off above which a film is called a hit), `films`, `hit_rate` (real share of hits, 0–1), `roc_auc`, `threshold`, `called_hits`, `precision`, `recall` |
+| `act3_baseline_metrics.csv` | 6 | `set` (`train` / `test` / `covid`), `rule` (`training hit rate` or `0.5`: the cut-off above which a film is called a hit), `films`, `hit_rate` (real share of hits, 0–1), `roc_auc`, `threshold`, `called_hits`, `precision`, `recall`, `accuracy` |
 | `act3_baseline_coefficients.csv` | 38 | `feature`, `value` (the category, `yes` for a flag, or the step for budget and runtime), `compared_with` (the reference value: Drama, September (9), Independent, `en`; `no` for a flag), `coefficient` (log odds), `odds_ratio` (exp of the coefficient). Budget is per tenfold rise in real budget, runtime per 10 minutes. Sorted by size of effect |
+| `act3_model_comparison.csv` | 15 | `set` (`train`, `test`, `covid`, and the test films split by money source: `test, money from The Numbers`, `test, money from TMDB`), `model` (`Always flop`, `Logistic regression`, `Gradient boosting`), then as in `act3_baseline_metrics.csv`. Every model calls a hit above the training hit rate |
+| `act3_feature_importance.csv` | 16 | `model`, `feature`, `auc_drop` (mean fall in test-year ROC AUC when the feature is shuffled, over 20 shuffles), `sd` (its standard deviation). Largest first within each model |

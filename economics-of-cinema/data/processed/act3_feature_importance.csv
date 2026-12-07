@@ -1,0 +1,17 @@
+model,feature,auc_drop,sd
+Gradient boosting,log_real_budget,0.0531,0.0103
+Gradient boosting,is_franchise,0.0411,0.0097
+Gradient boosting,studio_type,0.0352,0.0083
+Gradient boosting,runtime,0.0306,0.0064
+Gradient boosting,genre,0.0236,0.0062
+Gradient boosting,release_month,0.0098,0.0061
+Gradient boosting,language,0.0082,0.0022
+Gradient boosting,runtime_missing,0.0,0.0
+Logistic regression,is_franchise,0.0519,0.0105
+Logistic regression,log_real_budget,0.0446,0.0085
+Logistic regression,runtime,0.0407,0.0088
+Logistic regression,studio_type,0.0387,0.007
+Logistic regression,language,0.0135,0.0031
+Logistic regression,genre,0.0112,0.0042
+Logistic regression,release_month,0.0048,0.0028
+Logistic regression,runtime_missing,0.0009,0.0008
