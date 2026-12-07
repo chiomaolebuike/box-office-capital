@@ -8,7 +8,8 @@ Every function takes the films table (`load_films()`, or any slice of it) and re
 small table for a notebook to show or chart. The notebooks only call these.
 
 Medians and percentiles only, never means: `gross_multiple` runs from 0 to 10,000, so one
-freak result moves a mean more than a thousand ordinary films do.
+freak result moves a mean more than a thousand ordinary films do. (Domestic share is
+bounded between 0 and 1, so its mean is also given, for the SQL check.)
 
 The SQL queries in `sql/` compute the counts, hit rates and flop rates again, in SQLite,
 so the notebooks can check the two agree (`films_db`, `run_sql`).
@@ -17,6 +18,7 @@ so the notebooks can check the two agree (`films_db`, `run_sql`).
 import sqlite3
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 from src.clean import BREAKEVEN_MULTIPLE, TIER_LABELS
@@ -34,6 +36,8 @@ MIN_GENRE_FILMS = 100                # genres with fewer films are grouped into 
 OTHER = "Other"
 TINY_GROSS = 1_000                   # a worldwide gross under $1,000 is almost certainly an error
 NUMBERS = "the_numbers"
+FULL_DOMESTIC = 0.999                # domestic = worldwide: the international gross was not reported
+COVID_YEARS = [2020, 2021]           # cinemas closed or restricted: kept, but out of the trend
 
 
 # ---------- Small reusable helpers ----------
@@ -191,6 +195,72 @@ def best_bets(grid: pd.DataFrame, n: int = 5) -> pd.DataFrame:
     return grid[grid["enough"]].sort_values("median", ascending=False).head(n)
 
 
+# ---------- Act II: where is the money earned? ----------
+
+def domestic_share_films(df: pd.DataFrame) -> pd.DataFrame:
+    """Films whose domestic share can be read: money from The Numbers, share known and below 99.9%.
+
+    A share of 100% means The Numbers lists the worldwide gross as equal to the domestic
+    gross, i.e. the international gross was not reported (unreported_international()).
+    """
+    known = df[(df["money_source"] == NUMBERS) & df["domestic_share"].notna()]
+    return known[known["domestic_share"] < FULL_DOMESTIC]
+
+
+def unreported_international(df: pd.DataFrame) -> pd.DataFrame:
+    """Films from The Numbers whose worldwide gross equals their domestic gross: left out of the share."""
+    return df[(df["money_source"] == NUMBERS) & (df["domestic_share"] >= FULL_DOMESTIC)]
+
+
+def share_summary(df: pd.DataFrame, by: str) -> pd.DataFrame:
+    """Per group: films, mean share, and the 25th, 50th and 75th percentiles of domestic_share."""
+    groups = with_tiers(df).groupby(by, observed=True)["domestic_share"]
+    return pd.DataFrame({
+        "films": groups.size(),
+        "mean_share": groups.mean(),
+        "p25": groups.quantile(0.25),
+        "median": groups.median(),
+        "p75": groups.quantile(0.75),
+    })
+
+
+def share_trend(df: pd.DataFrame, exclude_years: list[int] | None = None) -> pd.Series:
+    """How the median domestic share moves with release year, leaving out `exclude_years`.
+
+    spearman: rank correlation of year with the yearly median (-1 = falls every year).
+    change_per_decade: slope of a straight line through the yearly medians, x 10 years,
+    in share points (-0.06 = six percentage points less domestic per decade).
+    """
+    df = df[~df["release_year"].isin(exclude_years or [])]
+    yearly = df.groupby("release_year")["domestic_share"].median()
+    years = pd.Series(yearly.index, index=yearly.index, dtype=float)
+    return pd.Series({
+        "years": len(yearly),
+        "films": len(df),
+        "spearman": years.corr(yearly, method="spearman"),
+        "change_per_decade": np.polyfit(yearly.index, yearly.to_numpy(), 1)[0] * 10,
+    })
+
+
+def share_split(df: pd.DataFrame) -> pd.DataFrame:
+    """Hit rate, flop rate and median multiple for films above and below the median domestic share.
+
+    `side` is "More domestic" (share above the median of `df`) or "More international".
+    One row per budget tier and side, plus "All tiers", so budget does not drive the gap.
+    """
+    df = with_tiers(df)
+    median = df["domestic_share"].median()
+    df = df.assign(side=np.where(df["domestic_share"] > median, "More domestic", "More international"))
+    by_tier = rates(df, ["budget_tier", "side"]).join(
+        outcome_spread(df, ["budget_tier", "side"])[["median"]])
+    overall = rates(df, "side").join(outcome_spread(df, "side")[["median"]])
+    overall.index = pd.MultiIndex.from_product([["All tiers"], overall.index], names=["budget_tier", "side"])
+    by_tier.index = by_tier.index.set_names(["budget_tier", "side"])
+    out = pd.concat([by_tier, overall]).rename(columns={"median": "median_multiple"})
+    out.attrs["median_share"] = median
+    return out
+
+
 # ---------- SQL ----------
 
 def films_db(df: pd.DataFrame) -> sqlite3.Connection:
@@ -217,7 +287,8 @@ def run_sql(conn: sqlite3.Connection, name: str, params: dict | None = None) -> 
 def sql_params() -> dict:
     """The rules the SQL files use, from the same constants as the pandas code."""
     return {"flop_multiple": FLOP_MULTIPLE, "min_genre_films": MIN_GENRE_FILMS,
-            "hit_low": HIT_THRESHOLDS[0], "hit_high": HIT_THRESHOLDS[-1]}
+            "hit_low": HIT_THRESHOLDS[0], "hit_high": HIT_THRESHOLDS[-1],
+            "full_domestic": FULL_DOMESTIC, "numbers": NUMBERS}
 
 
 def check_sql_matches(sql: pd.DataFrame, pandas: pd.DataFrame, columns: list[str],
