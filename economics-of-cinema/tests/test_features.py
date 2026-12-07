@@ -22,7 +22,9 @@ from src.features import (
     genre_group,
     language_group,
     model_table,
+    split_balance,
     studio_type,
+    time_split,
 )
 
 SAMPLE = Path(__file__).parent / "fixtures" / "films_sample.csv"
@@ -128,3 +130,29 @@ def test_feature_summary_covers_every_feature(films, flags):
     assert s.loc["runtime", "missing"] == pytest.approx(2 / 6)
     assert s.loc["is_franchise", "kind"] == "yes/no" and s.loc["genre", "kind"] == "categorical"
     assert (s["lowest_hit_rate"] <= s["highest_hit_rate"]).all()
+
+
+# ---------- the train/test split ----------
+
+def years_table(years: list[int], hits: list[bool]) -> pd.DataFrame:
+    return pd.DataFrame({"tmdb_id": range(len(years)), "release_year": years, TARGET: hits})
+
+
+def test_time_split_trains_on_the_past_and_holds_out_covid():
+    t = years_table([2000, 2017, 2018, 2019, 2020, 2021, 2022, 2024],
+                    [True, False, True, True, False, False, False, True])
+    s = time_split(t)
+    assert s["train"]["release_year"].tolist() == [2000, 2017]
+    assert s["test"]["release_year"].tolist() == [2018, 2019, 2022, 2024]
+    assert s["covid"]["release_year"].tolist() == [2020, 2021]
+    assert s["train"]["release_year"].max() < s["test"]["release_year"].min()   # no future in training
+
+
+def test_split_balance_reports_years_films_and_hit_rate():
+    t = years_table([2000, 2001, 2017, 2018, 2019, 2020, 2022, 2023],
+                    [True, False, False, True, True, False, False, True])
+    b = split_balance(time_split(t))
+    assert b.loc["train", "years"] == "2000-2001, 2017"
+    assert b.loc["test", "years"] == "2018-2019, 2022-2023"
+    assert b.loc["test"].films == 4 and b.loc["test"].hits == 3 and b.loc["test", "hit_rate"] == 0.75
+    assert b.loc["covid", "years"] == "2020"

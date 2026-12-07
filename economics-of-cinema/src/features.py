@@ -16,7 +16,7 @@ import re
 import numpy as np
 import pandas as pd
 
-from src.analysis import MIN_GENRE_FILMS, OTHER, TINY_GROSS
+from src.analysis import COVID_YEARS, MIN_GENRE_FILMS, OTHER, TINY_GROSS
 
 # ---------- The decided rules ----------
 
@@ -100,6 +100,13 @@ _STUDIO_RES = {kind: re.compile(r"^(" + "|".join(p) + r")\b", re.IGNORECASE)
 # for films released from TOP_FIVE_FROM on, so an older namesake (The Odyssey, 2016) is kept.
 TOP_FIVE = ["The Odyssey", "Spider-Man: Brand New Day", "Project Hail Mary", "Marty Supreme", "Obsession"]
 TOP_FIVE_FROM = 2025
+
+# The train/test split (#25), by release year, never at random: the model learns from the
+# past and is tested on later films, as a studio would use it. 2020-21 (COVID) are in
+# neither set; they are scored separately as a stress test.
+TRAIN_LAST = 2017
+HELD_OUT = COVID_YEARS                                    # [2020, 2021]
+SPLITS = ["train", "test", "covid"]
 
 
 # ---------- One column at a time ----------
@@ -200,3 +207,42 @@ def feature_summary(table: pd.DataFrame) -> pd.DataFrame:
                      "distinct": col.nunique(), "lowest_hit_rate": rate.min(),
                      "highest_hit_rate": rate.max()})
     return pd.DataFrame(rows).set_index("feature")
+
+
+# ---------- The train/test split ----------
+
+def time_split(table: pd.DataFrame, train_last: int = TRAIN_LAST,
+               held_out: list[int] = HELD_OUT) -> dict[str, pd.DataFrame]:
+    """Split the modelling table by release year: train up to `train_last`, test after it.
+
+    Years in `held_out` go to a separate "covid" set. Every film lands in exactly one set.
+    """
+    year = table["release_year"]
+    covid = year.isin(held_out)
+    out = {"train": table[(year <= train_last) & ~covid],
+           "test": table[(year > train_last) & ~covid],
+           "covid": table[covid]}
+    if sum(len(part) for part in out.values()) != len(table):
+        raise ValueError("time_split lost or repeated films")
+    return out
+
+
+def split_balance(splits: dict[str, pd.DataFrame]) -> pd.DataFrame:
+    """One row per set: its years, films, hits and hit rate (the class balance)."""
+    rows = {}
+    for name, part in splits.items():
+        years = sorted(part["release_year"].unique())
+        rows[name] = {"years": ", ".join(_year_ranges(years)), "films": len(part),
+                      "hits": int(part[TARGET].sum()), "hit_rate": part[TARGET].mean()}
+    return pd.DataFrame(rows).T.astype({"films": int, "hits": int, "hit_rate": float})
+
+
+def _year_ranges(years: list[int]) -> list[str]:
+    """[2018, 2019, 2022, 2023, 2024] -> ['2018-2019', '2022-2024']."""
+    ranges, start = [], None
+    for i, y in enumerate(years):
+        start = y if start is None else start
+        if i == len(years) - 1 or years[i + 1] != y + 1:
+            ranges.append(str(y) if start == y else f"{start}-{y}")
+            start = None
+    return ranges
