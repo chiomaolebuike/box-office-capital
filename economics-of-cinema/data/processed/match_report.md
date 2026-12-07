@@ -7,6 +7,7 @@
 | Accepted automatically | 5,547 |
 | **To review by hand** | **277** (`matches_to_review.csv`) |
 | Unmatched | 374 (`unmatched_numbers.csv`) |
+| Decided by hand | 0 (`data/manual/match_decisions.csv`) |
 | Match-rate check (min 0%) | ✅ passed |
 
 | Band | Match type | Films |

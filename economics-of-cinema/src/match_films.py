@@ -14,7 +14,14 @@ Pipeline
        auto    exact title + same year with no close rival, or a looser match whose
                budget agrees with The Numbers
        review  everything else: the only rows a person needs to check
-  6. Write matches, unmatched films and a short report.
+  6. Apply the hand-check decisions in data/manual/match_decisions.csv, last:
+       accept  a review match becomes auto
+       reject  the match is removed; the film becomes unmatched
+       use     the film is matched to the given tmdb_id instead (whichever film held
+               that tmdb_id loses it)
+     `decided_by` says whether the rules or a person decided each match.
+  7. Write matches, unmatched films and a short report; on the first run, also a
+     stratified sample of automatic matches to hand-check (match_audit.csv, #13).
 
 Every film from The Numbers gets a stable `numbers_key`: its normalised title plus
 release date ("lion king|2019-07-19"). It is written to every output file and is how
@@ -131,7 +138,7 @@ def candidates(num: pd.DataFrame, tm: pd.DataFrame) -> pd.DataFrame:
 
     # pass 4: fuzzy, only for films with no exact-title candidate, within the same or
     # neighbouring year. Pools are built once per year, so this stays fast.
-    exact_ids = set(pd.concat(out)["num_id"])
+    exact_ids = set().union(*(o["num_id"] for o in out))
     by_year = {y: (g["norm"].tolist(), g["id"].to_numpy()) for y, g in tm.groupby("year")}
     pools: dict = {}
     rows = []
@@ -150,7 +157,7 @@ def candidates(num: pd.DataFrame, tm: pd.DataFrame) -> pd.DataFrame:
                                              score_cutoff=FUZZY_MIN, limit=3):
             rows.append((nid, ids[idx], float(score)))
     out.append(pd.DataFrame(rows, columns=["num_id", "id", "title_score"]))
-    cand = pd.concat(out, ignore_index=True)
+    cand = pd.concat([o for o in out if len(o)] or out, ignore_index=True)  # skip empty passes
     return cand.sort_values("title_score", ascending=False).drop_duplicates(["num_id", "id"])
 
 
@@ -212,11 +219,116 @@ MATCH_COLUMNS = {  # column in the scored table -> column in matches.csv
 }
 UNMATCHED_COLUMNS = ["numbers_key", "num_id", "title", "year", "budget"]
 
+DECISION_COLUMNS = ["numbers_title", "numbers_release_date", "tmdb_id", "decision", "note"]
+DECISIONS = {"accept", "reject", "use"}
+DECISIONS_FILE = "data/manual/match_decisions.csv"
+
+AUDIT_SEED = 42
+AUDIT_STRATA = {"exact": 12, "year_pm1": 4, "fuzzy": 4}  # fuzzy includes truncated titles
+
 
 def match_table(m: pd.DataFrame) -> pd.DataFrame:
     """The columns written to matches.csv and matches_to_review.csv, in a fixed order."""
     out = m[list(MATCH_COLUMNS)].rename(columns=MATCH_COLUMNS).reset_index(drop=True)
-    return out.astype({"year_num": "Int64", "year_tmdb": "Int64", "year_diff": "Int64"})
+    out = out.astype({"year_num": "Int64", "year_tmdb": "Int64", "year_diff": "Int64"})
+    return out.assign(decided_by="rules")
+
+
+# ---- hand-check decisions --------------------------------------------------------
+
+def load_decisions(path: str | Path) -> pd.DataFrame:
+    """Read match_decisions.csv and add each row's numbers_key. A missing file means no decisions."""
+    path = Path(path)
+    if not path.exists():
+        return pd.DataFrame(columns=[*DECISION_COLUMNS, "numbers_key", "row"])
+    d = pd.read_csv(path, dtype={"numbers_title": "string", "decision": "string", "note": "string"})
+    missing = [c for c in DECISION_COLUMNS if c not in d.columns]
+    if missing:
+        raise ValueError(f"{path.name} is missing column(s) {missing}")
+    d["row"] = np.arange(len(d)) + 2          # line number in the file (line 1 is the header)
+    d["decision"] = d["decision"].fillna("").str.strip().str.lower()
+    d["tmdb_id"] = pd.to_numeric(d["tmdb_id"], errors="coerce").astype("Int64")  # "abc" -> empty
+    d["numbers_key"] = numbers_key(d["numbers_title"], d["numbers_release_date"])
+    return d
+
+
+def check_decisions(d: pd.DataFrame, num: pd.DataFrame, tm: pd.DataFrame) -> None:
+    """Fail, naming the row, on anything that would make a decision ambiguous."""
+    errors = []
+    for r in d.itertuples(index=False):
+        where = f"match_decisions.csv line {r.row} ({r.numbers_title}, {r.numbers_release_date})"
+        if r.decision not in DECISIONS:
+            errors.append(f"{where}: decision {r.decision!r} is not one of {sorted(DECISIONS)}")
+        if pd.isna(r.numbers_key) or r.numbers_key not in set(num["numbers_key"]):
+            errors.append(f"{where}: no film in The Numbers has numbers_key {r.numbers_key!r}")
+        if pd.isna(r.tmdb_id) or int(r.tmdb_id) not in set(tm["id"]):
+            errors.append(f"{where}: tmdb_id {r.tmdb_id} is not a released TMDB film in range")
+    for column in ("numbers_key", "tmdb_id"):
+        twice = d[d[column].notna() & d[column].duplicated(keep=False)]
+        for value, rows in twice.groupby(column)["row"]:
+            errors.append(f"match_decisions.csv lines {rows.tolist()}: {column} {value} is used twice")
+    if errors:
+        raise ValueError("Bad hand-check decision(s):\n  " + "\n  ".join(errors))
+
+
+def hand_matches(pairs: pd.DataFrame, num: pd.DataFrame, tm: pd.DataFrame) -> pd.DataFrame:
+    """Rows for matches.csv forced by a "use" decision, scored for information only."""
+    a = num.set_index("num_id").loc[pairs["num_id"], "norm"].to_numpy()
+    b = tm.drop_duplicates("id").set_index("id").loc[pairs["id"], "norm"].to_numpy()
+    cand = pairs.assign(title_score=[float(fuzz.token_sort_ratio(x, y)) for x, y in zip(a, b)])
+    c = score(cand, num, tm.drop_duplicates("id"))
+    c = c.assign(match_type="hand", runner_up_gap=np.nan, band="auto", review_reason="")
+    return match_table(c).assign(decided_by="hand")
+
+
+def apply_decisions(matches: pd.DataFrame, d: pd.DataFrame,
+                    num: pd.DataFrame, tm: pd.DataFrame) -> pd.DataFrame:
+    """Apply checked decisions to the rule-based matches. Runs last, after one-to-one."""
+    if d.empty:
+        return matches
+    check_decisions(d, num, tm)
+    m = matches.copy()
+    current = m.set_index("numbers_key")["tmdb_id"]
+    errors = []
+    for r in d[d["decision"].isin(["accept", "reject"])].itertuples(index=False):
+        if current.get(r.numbers_key) != int(r.tmdb_id):
+            now = current.get(r.numbers_key, "nothing")
+            errors.append(f"match_decisions.csv line {r.row} ({r.numbers_title}): cannot {r.decision} "
+                          f"tmdb_id {int(r.tmdb_id)}: the film is matched to {now}")
+    if errors:
+        raise ValueError("Stale hand-check decision(s):\n  " + "\n  ".join(errors))
+
+    accept = m["numbers_key"].isin(d.loc[d["decision"] == "accept", "numbers_key"])
+    m.loc[accept, ["band", "review_reason", "decided_by"]] = ["auto", "", "hand"]
+
+    use = d[d["decision"] == "use"]
+    drop = (m["numbers_key"].isin(d.loc[d["decision"].isin(["reject", "use"]), "numbers_key"])
+            | m["tmdb_id"].isin(use["tmdb_id"].astype(int)))   # frees the film that held it
+    m = m[~drop]
+    if len(use):
+        pairs = pd.DataFrame({
+            "num_id": use["numbers_key"].map(num.set_index("numbers_key")["num_id"]).to_numpy(),
+            "id": use["tmdb_id"].astype(int).to_numpy()})
+        m = pd.concat([m, hand_matches(pairs, num, tm)], ignore_index=True)
+    return m.reset_index(drop=True)
+
+
+# ---- hand-check sample for #13 ---------------------------------------------------
+
+def audit_sample(matches: pd.DataFrame, seed: int = AUDIT_SEED) -> pd.DataFrame:
+    """A stratified random sample of automatic matches, for a person to check against IMDb."""
+    rules = matches[(matches["band"] == "auto") & (matches["decided_by"] == "rules")]
+    parts = []
+    for match_type, n in AUDIT_STRATA.items():
+        pool = rules[rules["match_type"] == match_type]
+        if len(pool) < n:
+            raise ValueError(f"Only {len(pool)} auto '{match_type}' matches; the audit needs {n}")
+        parts.append(pool.sample(n=n, random_state=seed))
+    sample = pd.concat(parts, ignore_index=True)
+    url = "https://www.imdb.com/title/" + sample["imdb_id"].astype("string") + "/"
+    return sample[["numbers_key", "tmdb_id", "match_type", "title_num", "year_num", "title_tmdb",
+                   "year_tmdb", "budget_num", "budget_tmdb", "score"]].assign(
+        imdb_url=url.fillna(""), verdict="", note="")
 
 
 def main() -> None:
@@ -226,18 +338,29 @@ def main() -> None:
     ap.add_argument("--out", default="data/processed")
     ap.add_argument("--min-match-rate", type=float, default=0.0,
                     help="fail (exit 1) if fewer than this share of films match, e.g. 0.8")
+    ap.add_argument("--decisions", default=DECISIONS_FILE,
+                    help="hand-check decisions applied last (default: %(default)s)")
     a = ap.parse_args()
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
 
     num, tm, skipped = load(a.numbers, a.tmdb)
-    m = one_to_one(score(candidates(num, tm), num, tm))
+    rules = match_table(one_to_one(score(candidates(num, tm), num, tm)))
+    try:
+        m = apply_decisions(rules, load_decisions(a.decisions), num, tm)
+    except ValueError as err:   # a bad decisions file: show the message, not a traceback
+        raise SystemExit(f"{err}\nFix {a.decisions} and rerun.") from None
 
-    matches = match_table(m)
-    matches.to_csv(out / "matches.csv", index=False)
-    matches[matches["band"] == "review"].to_csv(out / "matches_to_review.csv", index=False)
+    m.to_csv(out / "matches.csv", index=False)
+    m[m["band"] == "review"].to_csv(out / "matches_to_review.csv", index=False)
     unmatched = num[~num["num_id"].isin(m["num_id"])]
     unmatched[UNMATCHED_COLUMNS].to_csv(out / "unmatched_numbers.csv", index=False)
+    audit = out / "match_audit.csv"
+    if audit.exists():   # never overwrite verdicts someone has filled in
+        print(f"Kept existing {audit.name} (delete it to draw a new sample)")
+    else:
+        audit_sample(m).to_csv(audit, index=False)
+        print(f"Wrote {audit.name}: 20 automatic matches to check by hand")
 
     n = len(num)
     rate = len(m) / n
@@ -246,6 +369,7 @@ def main() -> None:
     print(m.groupby(["band", "match_type"]).size().to_string())
     print(f"Unmatched:         {len(unmatched):,}  -> unmatched_numbers.csv")
     print(f"To review by hand: {(m.band == 'review').sum():,}  -> matches_to_review.csv")
+    print(f"Decided by hand:   {(m.decided_by == 'hand').sum():,}  (from {a.decisions})")
 
     # Markdown report, used by CI for the run summary and the issue comment
     counts = m.groupby(["band", "match_type"]).size().reset_index(name="films")
@@ -263,6 +387,7 @@ def main() -> None:
 | Accepted automatically | {(m.band == 'auto').sum():,} |
 | **To review by hand** | **{(m.band == 'review').sum():,}** (`matches_to_review.csv`) |
 | Unmatched | {len(unmatched):,} (`unmatched_numbers.csv`) |
+| Decided by hand | {(m.decided_by == 'hand').sum():,} (`data/manual/match_decisions.csv`) |
 | Match-rate check (min {a.min_match_rate:.0%}) | {status} |
 
 | Band | Match type | Films |
