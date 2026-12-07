@@ -1,0 +1,16 @@
+set,model,films,hit_rate,roc_auc,threshold,called_hits,precision,recall,accuracy
+train,Always flop,6110,0.3496,0.5,0.3496,0,0.0,0.0,0.6504
+train,Logistic regression,6110,0.3496,0.682,0.3496,2612,0.4877,0.5964,0.6399
+train,Gradient boosting,6110,0.3496,0.7482,0.3496,2740,0.5318,0.6821,0.6789
+test,Always flop,1063,0.3857,0.5,0.3496,0,0.0,0.0,0.6143
+test,Logistic regression,1063,0.3857,0.6591,0.3496,570,0.486,0.6756,0.5992
+test,Gradient boosting,1063,0.3857,0.6612,0.3496,592,0.4797,0.6927,0.5917
+covid,Always flop,348,0.2471,0.5,0.3496,0,0.0,0.0,0.7529
+covid,Logistic regression,348,0.2471,0.6549,0.3496,177,0.3333,0.686,0.5833
+covid,Gradient boosting,348,0.2471,0.6805,0.3496,184,0.3424,0.7326,0.5862
+"test, money from The Numbers",Always flop,369,0.4553,0.5,0.3496,0,0.0,0.0,0.5447
+"test, money from The Numbers",Logistic regression,369,0.4553,0.7053,0.3496,177,0.6045,0.6369,0.645
+"test, money from The Numbers",Gradient boosting,369,0.4553,0.704,0.3496,194,0.6031,0.6964,0.6531
+"test, money from TMDB",Always flop,694,0.3487,0.5,0.3496,0,0.0,0.0,0.6513
+"test, money from TMDB",Logistic regression,694,0.3487,0.6325,0.3496,393,0.4326,0.7025,0.5749
+"test, money from TMDB",Gradient boosting,694,0.3487,0.6336,0.3496,398,0.4196,0.6901,0.5591

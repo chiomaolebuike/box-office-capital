@@ -56,7 +56,7 @@ Both are answered in [notebook 02](notebooks/02_act_ii_the_gamble.ipynb) (findin
 
 ### Key Findings
 
-> *Each finding is a one-line headline with the number that backs it up. Acts III and the epilogue are still to come.*
+> *Each finding is a one-line headline with the number that backs it up. The epilogue is still to come.*
 
 1. **Act I:** Spending more buys dollars and safety, not efficiency: \$200M+ films flop 10% of the time against 40% under \$10M, but budget barely predicts the gross multiple (Spearman 0.06). [Notebook 01](notebooks/01_act_i_the_pitch.ipynb)
 2. **Act II:** The riskiest bets are cheap ones, and the most-made genre is among the worst: \$200M+ Action is the safest bet (3.0x median, 7% flops), while \$10–50M Drama, the most crowded cell, flops 51% of the time. [Notebook 02](notebooks/02_act_ii_the_gamble.ipynb)
@@ -79,7 +79,12 @@ Both are answered in [notebook 02](notebooks/02_act_ii_the_gamble.ipynb) (findin
   <img src="assets/act2_franchise_vs_original.png" alt="Hit rate by budget tier: franchise films hit 51-68% of the time, original films 28-38%" width="49%">
 </p>
 
-6. **Act III:** _[model performance + what it means]_
+6. **Act III:** Success is only a little predictable before release. With only what a greenlight committee knows, a model ranks a hit above a flop about two times in three (ROC AUC 0.66 on 2018–19 and 2022–24 films). Gradient boosting does no better than a logistic regression, and both lean on the same facts: franchise, studio, budget and runtime. [Notebook 03](notebooks/03_act_iii_the_return.ipynb)
+
+<p align="center">
+  <img src="assets/act3_feature_importance.png" alt="Fall in test ROC AUC when each feature is shuffled: budget, franchise, studio type and runtime matter most for both models; release month, language and missing runtime matter little" width="60%">
+</p>
+
 7. **Epilogue:** _[which of the top five the model believed in, and which beat it]_
 
 **Dashboard:** _[link]_
@@ -173,7 +178,7 @@ box-office-capital/
     │   ├── franchise.py         # flags franchise films → franchise_flags.csv
     │   ├── analysis.py          # the summaries behind Acts I and II
     │   ├── features.py          # the pre-release modelling table for Act III
-    │   ├── models.py            # Act III models: the logistic regression baseline
+    │   ├── models.py            # Act III models: logistic regression, gradient boosting, comparison
     │   └── charts.py            # the notebooks' charts, in one house style
     └── tests/                   # pytest unit tests
 ```
@@ -219,6 +224,7 @@ pytest
 - Films with a reported budget lean towards bigger studio releases, so smaller films are under-represented (survivorship bias).
 - There is no country-level box office data, so macroeconomic effects are out of scope.
 - Figures for 2026 films will keep changing until their release runs end.
+- Models predict better on films whose money comes from The Numbers (ROC AUC 0.70) than from TMDB (0.63), so some of what looks unpredictable may be noise in the money figures.
 
 ### Credits
 
