@@ -52,3 +52,52 @@ def test_wrong_breakeven_flag_is_caught(films):
 def test_empty_key_value_is_caught(films):
     films.loc[2, "title"] = None
     assert any("'title'" in e for e in validate(films))
+
+
+def test_rules_match_the_pipeline():
+    from scripts import validate_processed as v
+    from src import clean
+
+    assert (v.FIRST_YEAR, v.LAST_YEAR) == (clean.FIRST_YEAR, clean.LAST_YEAR) == (2000, 2024)
+    assert v.BASE_YEAR == clean.BASE_YEAR == 2024
+    assert v.MIN_BUDGET == clean.MIN_BUDGET
+    assert v.BREAKEVEN_MULTIPLE == clean.BREAKEVEN_MULTIPLE
+
+
+def test_film_after_2024_is_caught(films):
+    films.loc[0, "release_year"] = 2025
+    assert any("outside 2000-2024" in e for e in validate(films))
+
+
+@pytest.mark.parametrize("column", ["budget", "worldwide_gross", "domestic_gross"])
+def test_zero_money_is_caught(films, column):
+    films.loc[0, column] = 0
+    assert any(f"0 or less in '{column}'" in e for e in validate(films))
+
+
+def test_unknown_money_source_is_caught(films):
+    films.loc[0, "money_source"] = "imdb"
+    assert any("money_source" in e and "imdb" in e for e in validate(films))
+
+
+def test_missing_real_gross_is_caught(films):
+    errors = validate(films.drop(columns=["real_gross"]))
+    assert errors and "real_gross" in errors[0]
+
+
+def test_money_in_latest_year_dollars_is_caught(films):
+    # The old bug: restating money in the CPI file's last year (2026) instead of 2024.
+    for column in ("real_budget", "real_gross"):
+        films[column] = (films[column] * 1.06).round(0)
+    assert any("must be in 2024 dollars" in e for e in validate(films))
+
+
+def test_two_inflation_factors_in_one_year_is_caught(films):
+    films.loc[films["release_year"] == 2019, "real_gross"] = films["worldwide_gross"] * 1.5
+    assert any("inflation factor within year(s) [2019]" in e for e in validate(films))
+
+
+def test_rounding_of_small_grosses_is_not_an_error(films):
+    films.loc[5, ["worldwide_gross", "real_gross"]] = [3, 4]     # $3 x 1.26 rounds to $4
+    films.loc[5, "gross_multiple"] = 3 / 50_000_000
+    assert validate(films) == []
