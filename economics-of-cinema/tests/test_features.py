@@ -8,6 +8,7 @@ import pytest
 
 from src.features import (
     EXCLUDED,
+    FEATURE_LABELS,
     FEATURES,
     ID_COLUMNS,
     INDEPENDENT,
@@ -20,9 +21,13 @@ from src.features import (
     clean_runtime,
     feature_summary,
     genre_group,
+    hit_rate_by,
     language_group,
     model_table,
+    money_source,
+    money_source_share,
     split_balance,
+    split_by_money_source,
     studio_type,
     time_split,
 )
@@ -157,3 +162,39 @@ def test_split_balance_reports_years_films_and_hit_rate():
     assert b.loc["test", "years"] == "2018-2019, 2022-2023"
     assert b.loc["test"].films == 4 and b.loc["test"].hits == 3 and b.loc["test", "hit_rate"] == 0.75
     assert b.loc["covid", "years"] == "2020"
+
+
+# ---------- looking at the table (#29) ----------
+
+def test_every_feature_has_a_label():
+    assert set(FEATURE_LABELS) == set(FEATURES)
+
+
+def test_hit_rate_by_counts_films_and_hits_per_value():
+    t = pd.DataFrame({"studio_type": ["Major", "Major", "Independent"], TARGET: [True, False, False]})
+    r = hit_rate_by(t, "studio_type")
+    assert r.loc["Major"].tolist() == [2, 0.5] and r.loc["Independent"].tolist() == [1, 0.0]
+
+
+def money_films() -> pd.DataFrame:
+    return pd.DataFrame({"tmdb_id": [1, 2, 3, 4], "money_source": ["the_numbers", "tmdb", "tmdb", "the_numbers"]})
+
+
+def test_money_source_follows_the_rows_of_the_part():
+    part = pd.DataFrame({"tmdb_id": [4, 2]}, index=[10, 11])
+    s = money_source(part, money_films())
+    assert s.to_dict() == {10: "the_numbers", 11: "tmdb"}
+
+
+def test_money_source_share_per_set():
+    splits = {"train": pd.DataFrame({"tmdb_id": [1, 2, 3]}), "test": pd.DataFrame({"tmdb_id": [4]})}
+    share = money_source_share(splits, money_films())
+    assert share.loc["tmdb", "train"] == 2 / 3 and share.loc["the_numbers", "test"] == 1.0
+
+
+def test_split_by_money_source_keeps_every_film_once():
+    part = pd.DataFrame({"tmdb_id": [1, 2, 3, 4]})
+    halves = split_by_money_source(part, money_films(), "test")
+    assert list(halves) == ["test, money from The Numbers", "test, money from TMDB"]
+    assert halves["test, money from The Numbers"]["tmdb_id"].tolist() == [1, 4]
+    assert halves["test, money from TMDB"]["tmdb_id"].tolist() == [2, 3]

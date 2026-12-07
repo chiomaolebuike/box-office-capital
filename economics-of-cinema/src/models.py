@@ -228,6 +228,18 @@ def importance_table(models: dict[str, Pipeline], part: pd.DataFrame,
     return out.sort_values(["model", "auc_drop"], ascending=[True, False], ignore_index=True)
 
 
+def importance_wide(importance: pd.DataFrame, models: list[str],
+                    labels: dict[str, str] | None = None) -> pd.DataFrame:
+    """`importance_table` as one row per feature and one column per model (in `models` order).
+
+    Sorted by the last model's fall in ROC AUC, largest first; features renamed with `labels`.
+    """
+    wide = importance.pivot(index="feature", columns="model", values="auc_drop")[models]
+    wide = wide.sort_values(models[-1], ascending=False)
+    wide.index = wide.index.map(lambda f: (labels or {}).get(f, f))
+    return wide.rename_axis(None).rename_axis(None, axis=1)
+
+
 def budget_response(models: dict[str, Pipeline], part: pd.DataFrame,
                     budgets: list[float]) -> pd.DataFrame:
     """Average predicted hit chance if every film in `part` had each real budget (in dollars).
