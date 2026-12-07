@@ -6,10 +6,18 @@ from src.features import FEATURES, TARGET, time_split
 from src.models import (
     REFERENCE,
     baseline_pipeline,
+    best_params,
+    boosting_pipeline,
+    bootstrap_auc_gap,
+    budget_response,
+    compare_models,
+    importance_table,
+    majority_model,
     metrics_table,
     odds_ratios,
     run_baseline,
     score,
+    tune_boosting,
     tune_c,
     year_folds,
 )
@@ -113,3 +121,63 @@ def test_run_baseline_uses_the_training_hit_rate_as_the_threshold(table):
     result = run_baseline(table, splits)
     assert result["thresholds"]["training hit rate"] == pytest.approx(splits["train"][TARGET].mean())
     assert result["c"] == result["tuning"].index[0]
+
+
+# ---------- gradient boosting and the comparison (#27) ----------
+
+def test_boosting_fits_and_treats_an_unseen_category_as_missing(table):
+    model = boosting_pipeline(max_iter=20).fit(table[FEATURES], table[TARGET])
+    new = table.head(3).copy()
+    new["language"] = "xx"                         # never in the training data
+    p = model.predict_proba(new[FEATURES])[:, 1]
+    assert ((p > 0) & (p < 1)).all()
+
+
+def test_tune_boosting_tries_every_combination_best_first(table):
+    grid = {"learning_rate": [0.1], "max_leaf_nodes": [3, 7], "max_iter": [10, 20],
+            "min_samples_leaf": [20]}
+    tuning = tune_boosting(time_split(table)["train"], grid)
+    assert len(tuning) == 4 and tuning["mean_auc"].is_monotonic_decreasing
+    params = best_params(tuning, grid)
+    assert set(params) == set(grid) and isinstance(params["max_iter"], int)
+
+
+def test_always_flop_calls_no_hits_and_ranks_at_chance(table):
+    m = score(majority_model(table), table, threshold=0.35)
+    assert m["called_hits"] == 0 and m["recall"] == 0.0 and m["roc_auc"] == 0.5
+    assert m["accuracy"] == pytest.approx(1 - table[TARGET].mean())
+
+
+def test_compare_models_has_a_row_per_set_and_model(table):
+    models = {"flop": majority_model(table), "logistic": baseline_pipeline().fit(table[FEATURES], table[TARGET])}
+    c = compare_models(models, time_split(table), threshold=0.35)
+    assert len(c) == 6 and list(c["model"][:2]) == ["flop", "logistic"]
+    assert (c["threshold"] == 0.35).all()
+
+
+def test_a_model_compared_with_itself_has_no_gap(table):
+    model = baseline_pipeline().fit(table[FEATURES], table[TARGET])
+    gap = bootstrap_auc_gap(model, model, table, samples=50)
+    assert gap["gap"] == 0 and gap["low"] == 0 and gap["high"] == 0 and gap["share_b_better"] == 0
+
+
+def test_bootstrap_gap_favours_the_better_model(table):
+    flop = majority_model(table)                                      # AUC 0.5
+    model = baseline_pipeline().fit(table[FEATURES], table[TARGET])   # franchise is built in
+    gap = bootstrap_auc_gap(flop, model, table, samples=200)
+    assert gap["gap"] > 0 and gap["low"] > 0 and gap["share_b_better"] == 1.0
+
+
+def test_importance_has_a_row_per_model_and_feature_and_finds_the_signal(table):
+    model = baseline_pipeline().fit(table[FEATURES], table[TARGET])
+    imp = importance_table({"logistic": model}, table, repeats=3)
+    assert len(imp) == len(FEATURES) and set(imp["feature"]) == set(FEATURES)
+    assert imp.iloc[0]["feature"] == "is_franchise"                   # the only real signal
+
+
+def test_budget_response_sets_every_film_to_each_budget(table):
+    model = baseline_pipeline().fit(table[FEATURES], table[TARGET])
+    r = budget_response({"logistic": model}, table, [1e6, 1e8])
+    assert list(r.index) == [1e6, 1e8] and list(r.columns) == ["logistic"]
+    assert r["logistic"].between(0, 1).all()
+    assert table["log_real_budget"].iloc[0] != 6                      # the input is left alone
