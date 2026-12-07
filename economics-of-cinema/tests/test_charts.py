@@ -4,13 +4,13 @@ import matplotlib
 
 matplotlib.use("Agg")
 
-import matplotlib.colors as mcolors  # noqa: E402
-import matplotlib.pyplot as plt  # noqa: E402
-import pandas as pd  # noqa: E402
-import pytest  # noqa: E402
+import matplotlib.colors as mcolors
+import matplotlib.pyplot as plt
+import pandas as pd
+import pytest
 
-from src.analysis import genre_popularity, genre_tier_grid, outcome_spread  # noqa: E402
-from src.charts import (  # noqa: E402
+from src.analysis import genre_popularity, genre_tier_grid, outcome_spread
+from src.charts import (
     EMPTY,
     GREY,
     HIGHLIGHT,
@@ -116,7 +116,7 @@ def test_grid_heatmap_greys_thin_cells_and_shows_n_everywhere():
     texts = [t.get_text() for t in ax.texts]
     assert "n=60" in texts and "n=5" in texts and "n=0" in texts
     assert "1.0x" in texts                                   # the readable cell's median
-    assert [t.get_text() for t in ax.get_xticklabels()][0] == "Under $10M"   # tiers in order
+    assert next(t.get_text() for t in ax.get_xticklabels()) == "Under $10M"   # tiers in order
     plt.close(fig)
 
 
