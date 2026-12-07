@@ -7,6 +7,10 @@ The tables this project builds, column by column, and the rules that shape them.
 | [`data/processed/films_clean.csv`](#films_cleancsv) | `python -m src.clean` | film: the analysis table |
 | [`data/processed/matches.csv`](#matchescsv) | `python src/match_films.py` | link between a film in The Numbers and a film in TMDB |
 | [`data/manual/match_decisions.csv`](#match_decisionscsv) | a person, by hand | hand-check decision applied to the matches |
+| [`data/processed/franchise_flags.csv`](#franchise_flagscsv) | `python -m src.franchise` | film in `films_clean.csv`: franchise or original |
+| [`data/manual/franchise_decisions.csv`](#franchise_decisionscsv) | a person, by hand | correction to the franchise rules |
+| [`data/processed/franchise_audit.csv`](#franchise_auditcsv) | `python -m src.franchise` (first run) | film sampled for a hand check of the flags |
+| [`data/processed/act2_*.csv`](#act-ii-summary-tables-act2_csv) | notebook 02 | group in an Act II summary, for the dashboard |
 
 Figures below are from the run of 6 December 2026. To refresh the type, missing-value and
 range figures after a rerun:
@@ -137,3 +141,90 @@ survive a rerun.
 The run stops, naming the line, if a row has an unknown film or `tmdb_id`, a `decision` other than
 the three above, a `tmdb_id` or film that appears twice, or an `accept`/`reject` whose `tmdb_id` is
 not the film's current match.
+
+## `franchise_flags.csv`
+
+7,601 rows, one per film in `films_clean.csv`, in the same order. Join on `tmdb_id`.
+`films_clean.csv` has no franchise column and the raw TMDB file has no collection column, so
+`src/franchise.py` builds this from the raw TMDB file (`title`, `release_date`, `vote_count`,
+`keywords`) and the hand decisions below. Run it after `src.clean`.
+
+| Column | Type | Description |
+|---|---|---|
+| `tmdb_id` | integer | TMDB film id, as in `films_clean.csv` |
+| `is_franchise` | boolean | True if the film continues an earlier film: a sequel, prequel, spin-off, reboot or remake. True for 989 films (13.0%) |
+| `reason` | text | What decided it: `keyword: <keyword>`, `title_number`, `earlier_film: <title> (<year>)`, `hand: <note>` or `none` |
+
+**The rules, in the order they are tried** (the first that fires is the `reason`):
+
+| Rule | Fires when | Films |
+|---|---|---|
+| `keyword` | A TMDB keyword is `sequel`, `prequel`, `spin off`, `reboot`, a form of `remake`, or a named shared film universe (`marvel cinematic universe (mcu)`, `dc extended universe (dceu)`, `the conjuring universe`, ...). Not `franchise` (it tags films about business franchises) or `crossover` | 531 |
+| `title_number` | The title ends in 2–9 or II–VIII, or has "Part", "Chapter" or "Vol." with a number. "Saw 3D" and "Apollo 13" do not count | 147 |
+| `earlier_film` | The title before a colon, dash or number (ignoring a leading "The") is the exact title of a TMDB film with 50+ votes released at least 90 days earlier | 121 |
+| `hand` | A line in `franchise_decisions.csv`, applied last, in either direction | 269 (190 franchise, 79 original) |
+
+**What counts as original:** the first film of a series (*Iron Man*, *The Conjuring*), a first
+film adapted from a book, comic, game, TV series or stage musical (*Twilight*, *Veronica Mars*),
+and a new adaptation of a classic story that is not presented as a remake of an earlier film
+(*Little Women*, 2019).
+
+**Known errors:** every film the rules flag, and every unflagged film with a budget of
+\$40M or more, was checked by hand. Cheaper sequels with a new title and no keyword can still be
+missed, and keyword coverage falls in recent years (88% of films in 2000–04, 77% in 2019–24), so
+the franchise share is, if anything, too low.
+
+## `franchise_decisions.csv`
+
+`data/manual/franchise_decisions.csv`: 269 hand corrections, committed, applied by
+`src/franchise.py` on every run after the rules.
+
+| Column | Type | Description |
+|---|---|---|
+| `tmdb_id` | integer | The film, as in `films_clean.csv` |
+| `title` | text | Its title, for the reader; not used to match |
+| `decision` | text | `franchise` or `original` (case and spaces ignored) |
+| `note` | text | Why, e.g. `James Bond sequel`, `standalone; the 9 is part of the name`. Written into `reason` as `hand: <note>` |
+
+The run stops, naming the line, if a `decision` is not one of the two above, a `tmdb_id` is not
+in `films_clean.csv`, or a `tmdb_id` appears twice.
+
+## `franchise_audit.csv`
+
+30 films sampled (fixed seed) to check the franchise flags by hand: 8 for each rule (`keyword`,
+`title_number`, `earlier_film`) and 6 films with a budget of \$100M or more that no rule flagged,
+where a miss matters most. Written on the first run only, so the checks are not overwritten;
+`python -m src.franchise --new-audit` draws it again.
+
+| Column | Type | Description |
+|---|---|---|
+| `tmdb_id`, `title`, `release_year` | | The film |
+| `budget` | number (USD, nominal) | As in `films_clean.csv` |
+| `rule` | text | Which rule fired: `keyword`, `title_number`, `earlier_film` or `none` |
+| `reason`, `is_franchise` | | The final flag, as in `franchise_flags.csv` (after hand corrections) |
+| `verdict` | text | Empty: filled in by the person checking (`correct` / `wrong`) |
+| `note` | text | Empty: why, if wrong |
+
+## Act II summary tables (`act2_*.csv`)
+
+Written by notebook 02 for the Power BI dashboard: the tables behind its charts, rounded to
+4 decimals. Rates and shares are 0–1; money is 2024 US dollars. All are medians and percentiles
+except `mean_share`, which is there for the SQL check.
+
+**Domestic share** (section 8). Films with money from The Numbers, 2000–2022, with a domestic
+share below 99.9% (3,512 films; 355 whose international gross was not reported are left out).
+
+| File | Rows | Columns |
+|---|---|---|
+| `act2_domestic_share_by_year.csv` | 23 (2000–2022) | `release_year`, `films`, `mean_share`, `p25`, `median`, `p75` of `domestic_share` |
+| `act2_domestic_share_by_tier.csv` | 5 budget tiers | `budget_tier`, then as above |
+| `act2_domestic_share_by_genre.csv` | 9 genres | `genre` (genres under 100 films grouped as `Other`), then as above |
+| `act2_domestic_share_split.csv` | 12 | `budget_tier` (5 tiers + `All tiers`), `side` (`More domestic` / `More international`: above or below the median share), `films`, `hit_rate`, `flop_rate`, `median_multiple` |
+
+**Industry context** (section 9). All 7,601 films unless stated.
+
+| File | Rows | Columns |
+|---|---|---|
+| `act2_slate_size.csv` | 4 slate bands | `slate_band` (films the studio released that year: `1`, `2-3`, `4-6`, `7+`), `studio_years`, `studios`, `median_real_budget`, `median_real_gross`, `films`, `hit_rate`, `flop_rate`, `median_multiple`, `spread` (p75 ÷ p25 of the multiple), `enough` (at least 30 studio-years). Films with no `primary_company` (496) are left out |
+| `act2_franchise_share.csv` | 25 (2000–2024) | `release_year`, `films`, `franchise_films`, `share`. 2024 has only 65 films |
+| `act2_franchise_vs_original.csv` | 12 | `budget_tier` (5 tiers + `All tiers`), `kind` (`Franchise` / `Original`), `films`, `hit_rate`, `flop_rate`, `median_multiple`, `p25`, `p75`, `spread` |

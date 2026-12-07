@@ -52,6 +52,8 @@ The data covers the two largest branches: **production budget** and **theatrical
 1. Does releasing more films lower the average gross per film?
 2. Has the share of franchise films risen over time?
 
+Both are answered in [notebook 02](notebooks/02_act_ii_the_gamble.ipynb) (findings 4 and 5 below) as patterns in past films, not forecasts for the merged studio.
+
 ### Key Findings
 
 > *Each finding is a one-line headline with the number that backs it up. Acts III and the epilogue are still to come.*
@@ -64,8 +66,21 @@ The data covers the two largest branches: **production budget** and **theatrical
   <img src="assets/act2_best_bets_and_gambles.png" alt="Genre and budget cells by median multiple and spread: $200M+ Action is the safest bet, micro-budget Horror the biggest gamble" width="49%">
 </p>
 
-3. **Act III:** _[model performance + what it means]_
-4. **Epilogue:** _[which of the top five the model believed in, and which beat it]_
+3. **Act II, where the money is earned:** The box office moved abroad. The US and Canada's share of a typical film's gross fell from about 60% in 2000–04 to 43% in 2011–15 (about 50% since 2018). A \$200M+ film typically earns only 37% at home, and big films that earn more abroad hit about twice as often. [Notebook 02, section 8](notebooks/02_act_ii_the_gamble.ipynb)
+4. **Industry context, slate size:** More films per studio is not more money per film. Gross per film peaks at 4–6 releases a year per label (\$122M, 2.2x median); the 30 studio-years with 7 or more films earned less (\$109M, 1.8x). [Notebook 02, section 9](notebooks/02_act_ii_the_gamble.ipynb)
+5. **Industry context, franchises:** Franchise films went from about 1 release in 9 (2000–04) to 1 in 5 (2019–23), and hit about twice as often as original films at every budget (57% against 31% overall). Part of that is survivorship: a sequel only exists because an earlier film worked. [Notebook 02, section 9](notebooks/02_act_ii_the_gamble.ipynb)
+
+<p align="center">
+  <img src="assets/act2_domestic_share_by_year.png" alt="Domestic share of worldwide gross by release year: the median falls from about 60% to 43%, then recovers to about 50%" width="49%">
+  <img src="assets/act2_franchise_share_by_year.png" alt="Franchise films as a share of each year's films: from 9% in 2000 to about 20% in 2021-23" width="49%">
+</p>
+<p align="center">
+  <img src="assets/act2_slate_size.png" alt="Median gross and multiple per film by the studio's films that year: highest at 4-6 films, lower at 7 or more" width="49%">
+  <img src="assets/act2_franchise_vs_original.png" alt="Hit rate by budget tier: franchise films hit 51-68% of the time, original films 28-38%" width="49%">
+</p>
+
+6. **Act III:** _[model performance + what it means]_
+7. **Epilogue:** _[which of the top five the model believed in, and which beat it]_
 
 **Dashboard:** _[link]_
 
@@ -106,7 +121,9 @@ The script can also fetch TMDB through the Kaggle API if `pip install kaggle` an
 | Gross multiple | Worldwide gross ÷ production budget |
 | Breakeven flag | Multiple ≥ 2.5 (sensitivity tested at 2.0 and 3.0) |
 | Real budget | Budget in 2024 dollars |
-| Domestic share | Domestic gross ÷ worldwide gross |
+| Domestic share | Domestic gross ÷ worldwide gross (films with money from The Numbers only; 100% shares mean the international gross was not reported and are left out) |
+| Slate size | Films a studio (first production company) released in a year, counted in `films_clean.csv` |
+| Franchise film | Continues an earlier film: sequel, prequel, spin-off, reboot or remake. The first film of a series, and first adaptations of a book, comic, game or TV show, count as original |
 
 *These are proxies for performance, not studio profit. Marketing costs, distribution fees and revenue-share deals are not public.*
 
@@ -131,9 +148,10 @@ box-office-capital/
     ├── assets/                  # cover image and exported charts used in this README
     ├── data/
     │   ├── raw/                 # downloaded data (git-ignored)
-    │   └── processed/           # films_clean.csv: cleaned, joined, inflation-adjusted
+    │   ├── manual/              # hand-check decisions: film matches and franchise flags
+    │   └── processed/           # films_clean.csv, franchise_flags.csv, act2_*.csv summaries for the dashboard
     ├── docs/
-    │   └── data_dictionary.md   # every column in films_clean.csv and the data rules
+    │   └── data_dictionary.md   # every output file and column, and the data rules
     ├── notebooks/
     │   ├── 01_act_i_the_pitch.ipynb
     │   ├── 02_act_ii_the_gamble.ipynb
@@ -144,11 +162,16 @@ box-office-capital/
     ├── sql/                     # analysis queries, one per question (run in the notebooks via sqlite3)
     │   ├── 01_budget_tier_summary.sql
     │   ├── 02_genre_popularity.sql
-    │   └── 03_genre_tier_risk.sql
+    │   ├── 03_genre_tier_risk.sql
+    │   ├── 04_domestic_share.sql
+    │   ├── 05_slate_size.sql
+    │   └── 06_franchise_share.sql
     ├── src/
     │   ├── download_data.py     # fetches the raw data
+    │   ├── match_films.py       # links The Numbers to TMDB → matches.csv
     │   ├── clean.py             # raw files → films_clean.csv
-    │   ├── analysis.py          # tier, genre and genre × tier summaries for Acts I and II
+    │   ├── franchise.py         # flags franchise films → franchise_flags.csv
+    │   ├── analysis.py          # the summaries behind Acts I and II
     │   └── charts.py            # the notebooks' charts, in one house style
     └── tests/                   # pytest unit tests
 ```
@@ -174,6 +197,7 @@ pip install pyreadr
 python -m src.download_data      # fetches The Numbers and CPI; TMDB is downloaded by hand (see Data)
 python -m src.clean              # writes data/processed/films_clean.csv
 python scripts/validate_processed.py data/processed/films_clean.csv
+python -m src.franchise          # writes data/processed/franchise_flags.csv (Act II, section 9)
 ```
 
 `src.clean` prints a row count after each step (loaded, released in window, joined, after each data rule), the match rate to The Numbers and the run time.
