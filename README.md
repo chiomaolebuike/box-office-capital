@@ -229,5 +229,5 @@ pytest
  
 **Written and directed by Chioma Olebuike**
  
-This product uses the TMDB API but is not endorsed or certified by TMDB. Budget data is from *classdata* by Heike Hofmann (CC BY 4.0), sourced from the-numbers.com. Film titles are referenced for analysis only. Charts are original. Cover photo: []_.
+This product uses the TMDB API but is not endorsed or certified by TMDB. Budget data is from *classdata* by Heike Hofmann (CC BY 4.0), sourced from the-numbers.com. Film titles are referenced for analysis only. Charts are original. Cover photo: Pinterest.
  
