@@ -154,13 +154,14 @@ ROMAN = {"ii": "2", "iii": "3", "iv": "4", "vi": "6", "vii": "7", "viii": "8"}
 def normalise(title) -> str:
     """Normalise a title so the same film matches across sources.
 
-    Case, accents, apostrophes, a trailing "…", "&" -> "and", II -> 2 and a leading
+    Case, accents, apostrophes, a trailing "…", "&" -> "and", II -> 2, dashes and a leading
     "The"/"A"/"An" are all ignored: "The Lion King II & Co…" -> "lion king 2 and co".
     """
     if not isinstance(title, str):
         return ""
     t = re.sub(r"['\u2019\u2018`]", "", title)            # Jones’s / Jones's -> Joness
     t = re.sub(r"(\u2026|\.\.\.)\s*$", "", t)              # drop a trailing ellipsis
+    t = re.sub(r"[\u2010-\u2015\u2212]", " ", t)           # Impossible\u2014Fallout: dashes split words
     t = unicodedata.normalize("NFKD", t).encode("ascii", "ignore").decode()
     t = t.lower().replace("&", " and ")
     t = re.sub(r"[^a-z0-9 ]+", " ", t)

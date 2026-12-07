@@ -3,17 +3,17 @@
 | | |
 |---|---|
 | Films in The Numbers | 6,198 (+143 with no release date, skipped) |
-| Matched to TMDB | 5,940 (95.8%) |
-| Accepted automatically | 5,598 |
+| Matched to TMDB | 5,944 (95.9%) |
+| Accepted automatically | 5,602 |
 | **To review by hand** | **342** (`matches_to_review.csv`) |
-| Unmatched | 258 (`unmatched_numbers.csv`) |
+| Unmatched | 254 (`unmatched_numbers.csv`) |
 | Decided by hand | 0 (`data/manual/match_decisions.csv`) |
 | Match-rate check (min 0%) | ✅ passed |
 
 | Band | Match type | Films |
 |---|---|---|
-| auto | exact | 5,148 |
-| auto | fuzzy | 53 |
+| auto | exact | 5,151 |
+| auto | fuzzy | 54 |
 | auto | year_gap | 51 |
 | auto | year_pm1 | 346 |
 | review | exact | 33 |
