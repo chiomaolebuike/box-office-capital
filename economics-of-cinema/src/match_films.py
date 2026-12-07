@@ -14,6 +14,10 @@ Pipeline
        auto    exact title + same year with no close rival, or a looser match whose
                budget agrees with The Numbers
        review  everything else: the only rows a person needs to check
+  5b. Recover films still unmatched with one more pass, against TMDB films still free:
+       year_gap   same normalised title, release years 2-3 apart (long festival runs,
+                  late US releases). auto only if the budgets agree within +-50% and
+                  it is the film's only such candidate; otherwise review.
   6. Apply the hand-check decisions in data/manual/match_decisions.csv, last:
        accept  a review match becomes auto
        reject  the match is removed; the film becomes unmatched
@@ -58,6 +62,7 @@ TMDB_COLS = ["id", "imdb_id", "title", "original_title", "release_date",
 FUZZY_MIN = 88          # minimum title similarity (0-100) for a fuzzy candidate
 AUTO_SCORE = 92         # final score needed for the "auto" band
 BUDGET_TOLERANCE = 0.5  # budgets within +-50% count as agreeing
+YEAR_GAP = (2, 3)       # release-year gaps tried by the year_gap pass
 
 
 def prepare_numbers(numbers: pd.DataFrame) -> pd.DataFrame:
@@ -97,7 +102,7 @@ def load(numbers_path: str, tmdb_path: str) -> tuple[pd.DataFrame, pd.DataFrame,
 
     # TMDB is ~1M rows / 680 MB: read it in chunks and keep only plausible candidates,
     # so this runs on a laptop with little free memory.
-    lo, hi = num["year"].min() - 1, num["year"].max() + 1
+    lo, hi = num["year"].min() - max(YEAR_GAP), num["year"].max() + max(YEAR_GAP)
     parts = []
     for ch in pd.read_csv(tmdb_path, usecols=lambda c: c in TMDB_COLS, chunksize=100_000,
                           dtype={"imdb_id": "string"}, low_memory=False):
@@ -112,12 +117,17 @@ def load(numbers_path: str, tmdb_path: str) -> tuple[pd.DataFrame, pd.DataFrame,
     return num, tm, len(raw) - len(num)
 
 
+def title_keys(tm: pd.DataFrame) -> pd.DataFrame:
+    """(id, year, norm) for every TMDB film, once under its title and once under its original title."""
+    keys = pd.concat([tm[["id", "year", "norm"]],
+                      tm[["id", "year", "norm_orig"]].rename(columns={"norm_orig": "norm"})])
+    return keys[keys["norm"] != ""].drop_duplicates()
+
+
 def candidates(num: pd.DataFrame, tm: pd.DataFrame) -> pd.DataFrame:
     out = []
     # passes 1-2: exact normalised title (title or original_title), year gap 0 or 1
-    keys = pd.concat([tm[["id", "year", "norm"]],
-                      tm[["id", "year", "norm_orig"]].rename(columns={"norm_orig": "norm"})])
-    keys = keys[keys["norm"] != ""].drop_duplicates()
+    keys = title_keys(tm)
     for gap in (0, 1, -1):
         shifted = num[["num_id", "year", "norm"]].assign(year=num["year"] + gap)
         hit = shifted.merge(keys, on=["norm", "year"])[["num_id", "id"]]
@@ -174,12 +184,18 @@ def score(cand: pd.DataFrame, num: pd.DataFrame, tm: pd.DataFrame) -> pd.DataFra
     s += np.select([c["budget_check"] == "agree", c["budget_check"] == "disagree"], [5, -15], 0)
     s += np.log1p(c["vote_count_tmdb"].fillna(0)) * 0.3      # prefer the well-known film on ties
     c["score"] = s.round(1)
-    c["match_type"] = np.select([(c["title_score"] == 100) & (c["year_diff"] == 0),
-                                 c["title_score"] == 100], ["exact", "year_pm1"], "fuzzy")
+    exact_title = c["title_score"] == 100
+    c["match_type"] = np.select(
+        [exact_title & (c["year_diff"] == 0), exact_title & (c["year_diff"] == 1), exact_title],
+        ["exact", "year_pm1", "year_gap"], "fuzzy")
     return c
 
 
-def one_to_one(c: pd.DataFrame) -> pd.DataFrame:
+def pick_pairs(c: pd.DataFrame) -> pd.DataFrame:
+    """Greedy one-to-one: best-scoring pairs win; each film is used once on each side.
+
+    Adds runner_up_gap: how far the pick is ahead of the film's next-best candidate.
+    """
     # Stable order: best score first; exact ties go to the lower num_id / tmdb_id, so a
     # rerun on the same data always picks the same pairs.
     c = c.sort_values(["score", "num_id", "id"], ascending=[False, True, True], kind="mergesort")
@@ -191,9 +207,14 @@ def one_to_one(c: pd.DataFrame) -> pd.DataFrame:
         used_tmdb.add(r.id)
         keep.append(i)
     m = c.loc[keep].copy()
-    # runner-up gap: a close second candidate means the pick is ambiguous
     second = c.groupby("num_id")["score"].apply(lambda s: s.iloc[1] if len(s) > 1 else np.nan)
     m["runner_up_gap"] = (m["score"] - m["num_id"].map(second)).round(1)
+    return m
+
+
+def one_to_one(c: pd.DataFrame) -> pd.DataFrame:
+    m = pick_pairs(c)
+    # runner-up gap: a close second candidate means the pick is ambiguous
     unique = ~(m["runner_up_gap"] < 5)            # no close second candidate
     exact = m["match_type"] == "exact"
     # Exact title + same year: trust it even if TMDB's budget differs (TMDB budgets are noisy;
@@ -205,6 +226,92 @@ def one_to_one(c: pd.DataFrame) -> pd.DataFrame:
         ["", "close second candidate", "budgets disagree", "no TMDB budget to confirm"],
         "low score")
     return m
+
+
+def year_gap_matches(m: pd.DataFrame, num: pd.DataFrame, tm: pd.DataFrame) -> pd.DataFrame:
+    """Pass 5: exact title, release years 2-3 apart, for films the first passes left unmatched.
+
+    Only TMDB films not already matched are used, so earlier matches never change.
+    auto needs both: budgets agree within +-50%, and no other TMDB film with that title
+    2-3 years away (matched or not). Everything else goes to review.
+    """
+    left = num[~num["num_id"].isin(m["num_id"])]
+    keys = title_keys(tm)
+    gaps = [g for gap in YEAR_GAP for g in (gap, -gap)]
+    hits = [left[["num_id", "year", "norm"]].assign(year=left["year"] + g)
+            .merge(keys, on=["norm", "year"])[["num_id", "id"]] for g in gaps]
+    cand = pd.concat(hits, ignore_index=True).drop_duplicates()
+    if cand.empty:
+        return m.iloc[:0]
+    cand["n_candidates"] = cand.groupby("num_id")["id"].transform("nunique")
+    cand = cand[~cand["id"].isin(m["id"])].assign(title_score=100.0)
+    g = pick_pairs(score(cand, num, tm))
+    only_one = g["n_candidates"] == 1
+    agree = g["budget_check"] == "agree"
+    auto = only_one & agree
+    g["band"] = np.where(auto, "auto", "review")
+    g["review_reason"] = np.select(
+        [auto, ~only_one, g["budget_check"] == "disagree", g["budget_check"] == "no_tmdb_budget"],
+        ["", "other candidates 2-3 years apart", "budgets disagree", "no TMDB budget to confirm"],
+        "low score")
+    return g.drop(columns="n_candidates")
+
+
+SUGGEST_FILMS, SUGGEST_PER_FILM = 50, 3
+SUGGEST_MIN_SIMILARITY = 60   # loose on purpose: a person confirms every suggestion
+SUGGEST_YEARS = 3
+SUGGEST_COLUMNS = ["numbers_key", "title_num", "year_num", "budget_num", "rank", "tmdb_id",
+                   "title_tmdb", "original_title_tmdb", "year_tmdb", "budget_tmdb", "budget_check",
+                   "title_similarity", "already_matched_to", "imdb_url"]
+
+
+def suggest_candidates(left: pd.DataFrame, tm: pd.DataFrame, matches: pd.DataFrame,
+                       n_films: int = SUGGEST_FILMS, per_film: int = SUGGEST_PER_FILM) -> pd.DataFrame:
+    """For the biggest-budget unmatched films, the TMDB films a person should look at first.
+
+    Title similarity is the mean of two rapidfuzz scores on the title or original title:
+    token_set_ratio (so "The Grinch" fits inside "Dr. Seuss' The Grinch") and
+    token_sort_ratio (so a short title like "A Mission" cannot win just by being inside
+    "Mission: Impossible—Fallout"). Searches +-3 years across all TMDB films, including
+    ones already matched (already_matched_to then names the film holding it). Ranked by
+    similarity, budget agreement, year gap and TMDB votes. Nothing here is applied:
+    confirmed picks go into data/manual/match_decisions.csv as "use" rows.
+    """
+    films = left.sort_values(["budget", "num_id"], ascending=[False, True]).head(n_films)
+    held_by = dict(zip(matches["tmdb_id"], matches["numbers_key"]))
+    by_year = {y: g for y, g in tm.groupby("year")}
+    rows = []
+    for f in films.itertuples(index=False):
+        pool = pd.concat([by_year[y] for y in range(f.year - SUGGEST_YEARS, f.year + SUGGEST_YEARS + 1)
+                          if y in by_year])
+        sim = np.maximum(*(
+            (process.cdist([f.norm], names, scorer=fuzz.token_set_ratio)[0]
+             + process.cdist([f.norm], names, scorer=fuzz.token_sort_ratio)[0]) / 2
+            for names in (pool["norm"].tolist(), pool["norm_orig"].fillna("").tolist())))
+        c = pool.assign(title_similarity=sim)[sim >= SUGGEST_MIN_SIMILARITY]
+        tb = c["budget"].where(c["budget"] > 0)
+        ratio = tb / f.budget
+        c = c.assign(year_diff=(c["year"] - f.year).abs(),
+                     budget_check=np.select([tb.isna(), (ratio - 1).abs() <= BUDGET_TOLERANCE],
+                                            ["no_tmdb_budget", "agree"], "disagree"))
+        rank = (c["title_similarity"] - 5 * c["year_diff"]
+                + 15 * (c["budget_check"] == "agree") - 15 * (c["budget_check"] == "disagree")
+                + np.log1p(c["vote_count"].fillna(0)))      # a $50M+ film has thousands of votes
+        c = c.assign(rank_score=rank).sort_values(["rank_score", "id"], ascending=[False, True])
+        base = {"numbers_key": f.numbers_key, "title_num": f.title, "year_num": f.year,
+                "budget_num": f.budget}
+        if c.empty:
+            rows.append({**base, "rank": None})
+        for i, t in enumerate(c.head(per_film).itertuples(index=False), start=1):
+            rows.append({**base, "rank": i, "tmdb_id": t.id, "title_tmdb": t.title,
+                         "original_title_tmdb": t.original_title, "year_tmdb": t.year,
+                         "budget_tmdb": t.budget, "budget_check": t.budget_check,
+                         "title_similarity": round(t.title_similarity, 1),
+                         "already_matched_to": held_by.get(t.id, ""),
+                         "imdb_url": f"https://www.imdb.com/title/{t.imdb_id}/"
+                         if isinstance(t.imdb_id, str) else ""})
+    out = pd.DataFrame(rows).reindex(columns=SUGGEST_COLUMNS)
+    return out.astype({"rank": "Int64", "year_tmdb": "Int64", "tmdb_id": "Int64"})
 
 
 MATCH_COLUMNS = {  # column in the scored table -> column in matches.csv
@@ -345,7 +452,8 @@ def main() -> None:
     out.mkdir(parents=True, exist_ok=True)
 
     num, tm, skipped = load(a.numbers, a.tmdb)
-    rules = match_table(one_to_one(score(candidates(num, tm), num, tm)))
+    first = one_to_one(score(candidates(num, tm), num, tm))
+    rules = match_table(pd.concat([first, year_gap_matches(first, num, tm)], ignore_index=True))
     try:
         m = apply_decisions(rules, load_decisions(a.decisions), num, tm)
     except ValueError as err:   # a bad decisions file: show the message, not a traceback
@@ -355,6 +463,7 @@ def main() -> None:
     m[m["band"] == "review"].to_csv(out / "matches_to_review.csv", index=False)
     unmatched = num[~num["num_id"].isin(m["num_id"])]
     unmatched[UNMATCHED_COLUMNS].to_csv(out / "unmatched_numbers.csv", index=False)
+    suggest_candidates(unmatched, tm, m).to_csv(out / "unmatched_suggestions.csv", index=False)
     audit = out / "match_audit.csv"
     if audit.exists():   # never overwrite verdicts someone has filled in
         print(f"Kept existing {audit.name} (delete it to draw a new sample)")
