@@ -5,4 +5,4 @@ matplotlib==3.9.2
 ipykernel==7.4.0
 pytest==9.2.0
 ruff==0.17.6
-rapidfuzz==3.10.1
+rapidfuzz==3.14.7
