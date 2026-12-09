@@ -19,6 +19,7 @@ from src.charts import (
     franchise_share_chart,
     funnel_chart,
     grid_heatmap,
+    pitch_scorecard_chart,
     rank_slope,
     ranked_bars,
     risk_scatter,
@@ -220,3 +221,23 @@ def test_slate_chart_highlights_one_band_and_pales_thin_ones():
     assert labels[2].endswith("too few") and "40 studio-yrs" in labels[1]
     assert [t.get_text() for t in fig.axes[1].texts] == ["1.4x", "2.2x", "1.8x"]
     plt.close(fig)
+
+
+# ---------- Epilogue ----------
+
+def test_pitch_scorecard_chart_highlights_one_film_and_marks_both_lines():
+    card = pd.DataFrame({"title": ["Big", "Small", "Odd"], "chance_logistic": [0.7, 0.4, 0.3],
+                         "actual_multiple": [11.0, 700.0, 1.5]})
+    fig = pitch_scorecard_chart(card, threshold=0.35, title="title", highlight="Small",
+                                label_side={"Odd": "left"})
+    ax = fig.axes[0]
+    dots = [mcolors.to_hex(c.get_facecolor()[0]) for c in ax.collections]
+    assert dots.count(HIGHLIGHT.lower()) == 1 and dots.count(GREY.lower()) == 2
+    labels = {t.get_text() for t in ax.texts}
+    assert "Small\n40% chance, earned 700x" in labels
+    assert " called a hit above 35%" in labels and " 2.5x: hit" in labels
+    odd = next(t for t in ax.texts if t.get_text().startswith("Odd"))
+    assert odd.get_ha() == "right"                                  # labelled to the left
+    assert ax.get_yscale() == "log"
+    plt.close(fig)
+
