@@ -565,3 +565,59 @@ def slate_chart(summary: pd.DataFrame, title: str, subtitle: str = "", highlight
     axes[1].set_xlabel("Films the studio released that year", fontsize=9, color=MUTED)
     fig.tight_layout(rect=(0, 0, 1, 0.87))
     return fig
+
+
+# ---------- Epilogue: the top five as pitches ----------
+
+def pitch_scorecard_chart(card: pd.DataFrame, threshold: float, title: str, subtitle: str = "",
+                          highlight: str | None = None,
+                          label_side: dict[str, str] | None = None) -> Figure:
+    """Each film's predicted chance of a hit (x) against the multiple it earned (y, log).
+
+    `card` has `title`, `chance_logistic` and `actual_multiple`. A dashed vertical line marks
+    `threshold` (called a hit to its right), a dashed horizontal line the 2.5x hit line; a film
+    in the top right was called a hit and was one. The `highlight` film is red, the rest grey;
+    every film is labelled, to the right unless `label_side` says "left" for it.
+    """
+    label_side = label_side or {}
+    fig, ax = plt.subplots(figsize=(9, 5.5), facecolor=SURFACE)
+    fig.suptitle(textwrap.fill(title, 80), x=0.02, ha="left", fontsize=13, fontweight="bold", color=INK,
+                 parse_math=False)
+    if subtitle:
+        ax.set_title(subtitle, loc="left", fontsize=10, color=MUTED, pad=10, parse_math=False)
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+    for side in ("left", "bottom"):
+        ax.spines[side].set_color(GREY)
+
+    for _, r in card.iterrows():
+        on = r["title"] == highlight
+        ax.scatter(r["chance_logistic"], r["actual_multiple"], s=90 if on else 60,
+                   color=HIGHLIGHT if on else GREY, edgecolors=SURFACE, linewidths=2, zorder=3)
+        left = label_side.get(r["title"]) == "left"
+        ax.annotate(f"{r['title']}\n{r['chance_logistic']:.0%} chance, earned {_multiple(r['actual_multiple'])}",
+                    (r["chance_logistic"], r["actual_multiple"]), xytext=(-9 if left else 9, 0),
+                    textcoords="offset points", ha="right" if left else "left", va="center",
+                    fontsize=9, color=INK, zorder=4, parse_math=False,
+                    bbox={"facecolor": SURFACE, "edgecolor": "none", "pad": 1, "alpha": 0.9})
+
+    ax.axvline(threshold, color=MUTED, linewidth=0.8, linestyle=(0, (3, 3)), zorder=0)
+    ax.text(threshold, 1.0, f" called a hit above {threshold:.0%}", transform=ax.get_xaxis_transform(),
+            ha="left", va="bottom", fontsize=8, color=MUTED)
+    ax.axhline(BREAKEVEN_LINE, color=MUTED, linewidth=0.8, linestyle=(0, (3, 3)), zorder=0)
+    ax.text(1.0, BREAKEVEN_LINE, " 2.5x: hit", transform=ax.get_yaxis_transform(),
+            ha="left", va="center", fontsize=8, color=MUTED)
+
+    ax.set_yscale("log")
+    _log_axis(ax, "y", _tick)
+    ax.yaxis.set_major_locator(FixedLocator([1, 2.5, 10, 100, 1000]))
+    ax.set_ylim(1, 2000)
+    ax.set_xlim(0.1, 0.9)
+    ax.xaxis.set_major_locator(FixedLocator([0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]))
+    ax.xaxis.set_major_formatter(FuncFormatter(_percent))
+    ax.tick_params(axis="x", length=0, labelsize=9, labelcolor=MUTED)
+    ax.set_xlabel("Predicted chance of a hit, before release (logistic regression)", fontsize=9, color=MUTED)
+    ax.set_ylabel("Worldwide gross / budget (log)", fontsize=9, color=MUTED)
+    fig.tight_layout()
+    return fig
+
