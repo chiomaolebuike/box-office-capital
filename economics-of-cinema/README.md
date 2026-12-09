@@ -56,19 +56,19 @@ Both are answered in [notebook 02](notebooks/02_act_ii_the_gamble.ipynb) (findin
 
 ### Key Findings
 
-> *Each finding is a one-line headline with the number that backs it up.*
+> *Each finding is a one-line headline, the numbers behind it, and the notebook section where it is worked out. Budgets and grosses are in 2024 dollars; a hit is a worldwide gross of at least 2.5 times the budget.*
 
-1. **Act I:** Spending more buys dollars and safety, not efficiency: \$200M+ films flop 10% of the time against 40% under \$10M, but budget barely predicts the gross multiple (Spearman 0.06). [Notebook 01](notebooks/01_act_i_the_pitch.ipynb)
-2. **Act II:** The riskiest bets are cheap ones, and the most-made genre is among the worst: \$200M+ Action is the safest bet (3.0x median, 7% flops), while \$10–50M Drama, the most crowded cell, flops 51% of the time. [Notebook 02](notebooks/02_act_ii_the_gamble.ipynb)
+1. **Act I. Spending more buys dollars and safety, not efficiency.** \$200M+ films flop (gross below budget) 10% of the time against 40% under \$10M, but budget barely predicts the gross multiple (Spearman 0.06). [Notebook 01, section 4](notebooks/01_act_i_the_pitch.ipynb)
+2. **Act II. The riskiest bets are cheap ones, and the most-made genre is among the worst.** \$200M+ Action is the safest bet (3.0x median, 7% flops), while \$10–50M Drama, the second most crowded cell (732 films), flops 51% of the time. [Notebook 02, section 4](notebooks/02_act_ii_the_gamble.ipynb)
 
 <p align="center">
   <img src="assets/act1_multiple_spread_by_tier.png" alt="Gross multiple by budget tier: the median rises from 1.3x to 2.8x and the spread narrows as budgets grow" width="49%">
-  <img src="assets/act2_best_bets_and_gambles.png" alt="Genre and budget cells by median multiple and spread: $200M+ Action is the safest bet, micro-budget Horror the biggest gamble" width="49%">
+  <img src="assets/act2_best_bets_and_gambles.png" alt="Genre and budget cells by median multiple and spread: $200M+ Action is the safest bet; micro-budget Horror is a gamble with a long tail of big wins" width="49%">
 </p>
 
-3. **Act II, where the money is earned:** The box office moved abroad. The US and Canada's share of a typical film's gross fell from about 60% in 2000–04 to 43% in 2011–15 (about 50% since 2018). A \$200M+ film typically earns only 37% at home, and big films that earn more abroad hit about twice as often. [Notebook 02, section 8](notebooks/02_act_ii_the_gamble.ipynb)
-4. **Industry context, slate size:** More films per studio is not more money per film. Gross per film peaks at 4–6 releases a year per label (\$122M, 2.2x median); the 30 studio-years with 7 or more films earned less (\$109M, 1.8x). [Notebook 02, section 9](notebooks/02_act_ii_the_gamble.ipynb)
-5. **Industry context, franchises:** Franchise films went from about 1 release in 9 (2000–04) to 1 in 5 (2019–23), and hit about twice as often as original films at every budget (57% against 31% overall). Part of that is survivorship: a sequel only exists because an earlier film worked. [Notebook 02, section 9](notebooks/02_act_ii_the_gamble.ipynb)
+3. **Act II. The box office moved abroad.** The US and Canada's share of a typical film's gross fell from about 60% in 2000–04 to 43% in 2011–15 (about 50% since 2018). A \$200M+ film typically earns only 37% at home, and big films that earn more abroad hit about twice as often. [Notebook 02, section 8](notebooks/02_act_ii_the_gamble.ipynb)
+4. **Industry context. More films per studio is not more money per film.** Gross per film peaks at 4–6 releases a year per label (\$122M, 2.2x median); the 30 studio-years with 7 or more films earned less (\$109M, 1.8x). [Notebook 02, section 9](notebooks/02_act_ii_the_gamble.ipynb)
+5. **Industry context. Franchise films nearly doubled their share, and hit about twice as often.** They went from about 1 release in 9 (2000–04) to 1 in 5 (2019–23), and hit more often than original films at every budget (57% against 31% overall). Part of that is survivorship: a sequel only exists because an earlier film worked. [Notebook 02, section 9](notebooks/02_act_ii_the_gamble.ipynb)
 
 <p align="center">
   <img src="assets/act2_domestic_share_by_year.png" alt="Domestic share of worldwide gross by release year: the median falls from about 60% to 43%, then recovers to about 50%" width="49%">
@@ -79,13 +79,13 @@ Both are answered in [notebook 02](notebooks/02_act_ii_the_gamble.ipynb) (findin
   <img src="assets/act2_franchise_vs_original.png" alt="Hit rate by budget tier: franchise films hit 51-68% of the time, original films 28-38%" width="49%">
 </p>
 
-6. **Act III:** Success is only a little predictable before release. With only what a greenlight committee knows, a model ranks a hit above a flop about two times in three (ROC AUC 0.66 on 2018–19 and 2022–24 films). Gradient boosting does no better than a logistic regression, and both lean on the same facts: franchise, studio, budget and runtime. [Notebook 03](notebooks/03_act_iii_the_return.ipynb)
+6. **Act III. Success is only a little predictable before release.** With only what a greenlight committee knows, a model ranks a hit above a flop about two times in three (ROC AUC 0.66 on 2018–19 and 2022–24 films). Gradient boosting does no better than a logistic regression, and both lean on the same facts: franchise, studio, budget and runtime. [Notebook 03, sections 8–10](notebooks/03_act_iii_the_return.ipynb)
+7. **Epilogue. The model called all five films hits, and all five were; *Obsession* beat it by the most.** Scored as pitches, the model believed most in the franchise film (*Spider-Man: Brand New Day*, 71%) and nearly called *Project Hail Mary* a miss (36%). *Obsession*, rated 43%, earned about 700 times its \$750K budget. [Notebook 04, section 3](notebooks/04_epilogue_top_five.ipynb)
 
 <p align="center">
-  <img src="assets/act3_feature_importance.png" alt="Fall in test ROC AUC when each feature is shuffled: budget, franchise, studio type and runtime matter most for both models; release month, language and missing runtime matter little" width="60%">
+  <img src="assets/act3_feature_importance.png" alt="Fall in test ROC AUC when each feature is shuffled: budget, franchise, studio type and runtime matter most for both models; release month, language and missing runtime matter little" width="49%">
+  <img src="assets/epilogue_top_five.png" alt="The top five films' predicted chance of a hit against the multiple each earned: all five were called hits and were hits; Obsession, rated 43%, earned 699x its budget" width="49%">
 </p>
-
-7. **Epilogue:** Scored as pitches, all five of the top five were called hits, and all five were. The model believed most in the franchise film (*Spider-Man: Brand New Day*, 71%) and nearly called *Project Hail Mary* a miss (36%). *Obsession* beat it: rated 43%, it earned about 700 times its \$750K budget. [Notebook 04](notebooks/04_epilogue_top_five.ipynb)
 
 **Dashboard:** _[link]_
 
