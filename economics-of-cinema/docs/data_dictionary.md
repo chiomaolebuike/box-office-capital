@@ -10,6 +10,7 @@ The tables this project builds, column by column, and the rules that shape them.
 | [`data/processed/franchise_flags.csv`](#franchise_flagscsv) | `python -m src.franchise` | film in `films_clean.csv`: franchise or original |
 | [`data/manual/franchise_decisions.csv`](#franchise_decisionscsv) | a person, by hand | correction to the franchise rules |
 | [`data/processed/franchise_audit.csv`](#franchise_auditcsv) | `python -m src.franchise` (first run) | film sampled for a hand check of the flags |
+| [`data/processed/act1_*.csv`](#act-i-summary-tables-act1_csv) | notebook 01 | budget tier in an Act I summary, for the dashboard |
 | [`data/processed/act2_*.csv`](#act-ii-summary-tables-act2_csv) | notebook 02 | group in an Act II summary, for the dashboard |
 | [`data/processed/act3_*.csv`](#act-iii-model-tables-act3_csv) | notebook 03 | model score or weight, for the dashboard |
 | [`data/manual/top_five.csv`](#top_fivecsv) | a person, by hand | one of the Epilogue's five films: pitch facts and result, with sources |
@@ -208,11 +209,28 @@ where a miss matters most. Written on the first run only, so the checks are not 
 | `verdict` | text | Empty: filled in by the person checking (`correct` / `wrong`) |
 | `note` | text | Empty: why, if wrong |
 
+## Act I summary tables (`act1_*.csv`)
+
+Written by notebook 01 (section 5) for the Power BI dashboard, rounded to 4 decimals. All 7,601
+films. Rates are 0–1; money is 2024 US dollars; the multiple is worldwide gross ÷ budget.
+
+| File | Rows | Columns |
+|---|---|---|
+| `act1_tier_summary.csv` | 5 budget tiers | `budget_tier`, `films`, `hit_rate` (multiple ≥ 2.5), `flop_rate` (multiple < 1), `median_real_budget`, `median_real_gross`, `p10`, `p25`, `median`, `p75`, `p90` of the multiple, `spread` (p75 ÷ p25) |
+| `act1_hit_rate_sensitivity.csv` | 6 (5 tiers + `All films`) | `budget_tier`, then the hit rate at three hit lines: `hit_2.0x`, `hit_2.5x`, `hit_3.0x` |
+
 ## Act II summary tables (`act2_*.csv`)
 
 Written by notebook 02 for the Power BI dashboard: the tables behind its charts, rounded to
 4 decimals. Rates and shares are 0–1; money is 2024 US dollars. All are medians and percentiles
 except `mean_share`, which is there for the SQL check.
+
+**Genre and budget** (sections 3–4). All 7,601 films; genres under 100 films grouped as `Other`.
+
+| File | Rows | Columns |
+|---|---|---|
+| `act2_genre_popularity.csv` | 14 genres | `genre`, `films`, `hit_rate`, `flop_rate`, `median_multiple`, `popularity_rank` (1 = most films), `returns_rank` (1 = highest median multiple), `rank_gap` |
+| `act2_genre_tier_grid.csv` | 70 (14 genres × 5 tiers) | `genre`, `budget_tier`, `films`, `hit_rate`, `flop_rate`, `p10`–`p90` of the multiple, `spread`, `enough` (at least 30 films: cells without enough are empty and too thin to read) |
 
 **Domestic share** (section 8). Films with money from The Numbers, 2000–2022, with a domestic
 share below 99.9% (3,512 films; 355 whose international gross was not reported are left out).

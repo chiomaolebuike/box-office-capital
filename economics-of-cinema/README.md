@@ -151,10 +151,11 @@ box-office-capital/
     ├── requirements.txt
     ├── pytest.ini
     ├── assets/                  # cover image and exported charts used in this README
+    ├── dashboard/               # Power BI build guide, theme, .pbix and page screenshots
     ├── data/
     │   ├── raw/                 # downloaded data (git-ignored)
     │   ├── manual/              # hand-entered data: match and franchise decisions, the top five films
-    │   └── processed/           # films_clean.csv, franchise_flags.csv, act2_*, act3_* and act4_*.csv summaries for the dashboard
+    │   └── processed/           # films_clean.csv, franchise_flags.csv, act1_* to act4_*.csv summaries for the dashboard
     ├── docs/
     │   └── data_dictionary.md   # every output file and column, and the data rules
     ├── notebooks/
