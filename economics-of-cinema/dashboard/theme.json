@@ -1,0 +1,67 @@
+{
+  "name": "Economics of Cinema",
+  "dataColors": ["#E50914", "#BDBDBD", "#6B6B6B", "#222222", "#F4A3A6", "#8C8C8C"],
+  "background": "#FFFFFF",
+  "foreground": "#222222",
+  "tableAccent": "#E50914",
+  "good": "#6B6B6B",
+  "neutral": "#BDBDBD",
+  "bad": "#E50914",
+  "maximum": "#E50914",
+  "center": "#F4A3A6",
+  "minimum": "#FFFFFF",
+  "null": "#F2F2F2",
+  "textClasses": {
+    "title": {"fontFace": "Segoe UI Semibold", "fontSize": 14, "color": "#222222"},
+    "header": {"fontFace": "Segoe UI Semibold", "fontSize": 12, "color": "#222222"},
+    "label": {"fontFace": "Segoe UI", "fontSize": 10, "color": "#6B6B6B"},
+    "callout": {"fontFace": "Segoe UI Semibold", "fontSize": 32, "color": "#222222"}
+  },
+  "visualStyles": {
+    "*": {
+      "*": {
+        "background": [{"show": true, "color": {"solid": {"color": "#FFFFFF"}}}],
+        "border": [{"show": false}],
+        "dropShadow": [{"show": false}]
+      }
+    },
+    "page": {
+      "*": {
+        "background": [{"color": {"solid": {"color": "#FFFFFF"}}, "transparency": 0}]
+      }
+    },
+    "barChart": {
+      "*": {
+        "valueAxis": [{"gridlineShow": false, "show": false}],
+        "labels": [{"show": true, "color": {"solid": {"color": "#222222"}}}]
+      }
+    },
+    "clusteredBarChart": {
+      "*": {
+        "valueAxis": [{"gridlineShow": false, "show": false}],
+        "labels": [{"show": true, "color": {"solid": {"color": "#222222"}}}]
+      }
+    },
+    "columnChart": {
+      "*": {
+        "valueAxis": [{"gridlineShow": false}]
+      }
+    },
+    "clusteredColumnChart": {
+      "*": {
+        "valueAxis": [{"gridlineShow": false}]
+      }
+    },
+    "lineChart": {
+      "*": {
+        "valueAxis": [{"gridlineShow": false}]
+      }
+    },
+    "scatterChart": {
+      "*": {
+        "valueAxis": [{"gridlineShow": false}],
+        "categoryAxis": [{"gridlineShow": false}]
+      }
+    }
+  }
+}
