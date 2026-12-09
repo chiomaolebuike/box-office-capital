@@ -28,6 +28,12 @@ CATEGORICAL = ["genre", "release_month", "studio_type", "language"]
 BOOLEAN = ["is_franchise", "runtime_missing"]
 FEATURES = NUMERIC + CATEGORICAL + BOOLEAN
 
+# How the features are named in charts and tables meant for readers.
+FEATURE_LABELS = {"log_real_budget": "Budget", "runtime": "Runtime", "genre": "Genre",
+                  "release_month": "Release month", "studio_type": "Studio type",
+                  "language": "Language", "is_franchise": "Franchise film",
+                  "runtime_missing": "Runtime missing"}
+
 # Every column of films_clean (or the raw TMDB file) that is not a feature, and why.
 EXCLUDED = {
     "popularity": "TMDB popularity is measured after release, driven by the film's success",
@@ -246,3 +252,35 @@ def _year_ranges(years: list[int]) -> list[str]:
             ranges.append(str(y) if start == y else f"{start}-{y}")
             start = None
     return ranges
+
+
+# ---------- Looking at the table ----------
+
+def hit_rate_by(table: pd.DataFrame, column: str) -> pd.DataFrame:
+    """Films and hit rate for each value of `column`."""
+    return table.groupby(column)[TARGET].agg(films="size", hit_rate="mean")
+
+
+def money_source(part: pd.DataFrame, films: pd.DataFrame) -> pd.Series:
+    """Where each film's budget and gross come from ("the_numbers" or "tmdb"), from films_clean.
+
+    The modelling table leaves `money_source` out (it is not a pitch fact); this looks it up
+    by tmdb_id. Aligned with `part`'s rows.
+    """
+    source = films.set_index("tmdb_id")["money_source"]
+    return pd.Series(source.loc[part["tmdb_id"]].to_numpy(), index=part.index, name="money_source")
+
+
+def money_source_share(splits: dict[str, pd.DataFrame], films: pd.DataFrame) -> pd.DataFrame:
+    """Share of each set's films by money source. Rows: sources; columns: sets."""
+    return pd.DataFrame({name: money_source(part, films).value_counts(normalize=True)
+                         for name, part in splits.items()})
+
+
+def split_by_money_source(part: pd.DataFrame, films: pd.DataFrame,
+                          name: str) -> dict[str, pd.DataFrame]:
+    """`part` cut in two by money source, named "<name>, money from The Numbers" and "... TMDB"."""
+    numbers = money_source(part, films) == "the_numbers"
+    return {f"{name}, money from The Numbers": part[numbers],
+            f"{name}, money from TMDB": part[~numbers]}
+

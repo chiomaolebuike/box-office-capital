@@ -12,6 +12,7 @@ from src.models import (
     budget_response,
     compare_models,
     importance_table,
+    importance_wide,
     majority_model,
     metrics_table,
     odds_ratios,
@@ -181,3 +182,12 @@ def test_budget_response_sets_every_film_to_each_budget(table):
     assert list(r.index) == [1e6, 1e8] and list(r.columns) == ["logistic"]
     assert r["logistic"].between(0, 1).all()
     assert table["log_real_budget"].iloc[0] != 6                      # the input is left alone
+
+
+def test_importance_wide_orders_models_and_features():
+    long = pd.DataFrame({"model": ["a", "a", "b", "b"], "feature": ["x", "y", "x", "y"],
+                         "auc_drop": [0.5, 0.1, 0.2, 0.3], "sd": 0.0})
+    wide = importance_wide(long, ["b", "a"], labels={"y": "Why"})
+    assert list(wide.columns) == ["b", "a"]
+    assert list(wide.index) == ["x", "Why"]                     # sorted by the last model, "a"
+    assert wide.loc["Why", "b"] == 0.3

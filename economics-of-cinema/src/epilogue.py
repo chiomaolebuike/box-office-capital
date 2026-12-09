@@ -131,6 +131,24 @@ def top_pushes(multipliers: pd.DataFrame, labels: dict[str, str], n: int = PUSHE
     return multipliers.apply(words, axis=1)
 
 
+SCORECARD_COLUMNS = ["title", "budget", "chance_logistic", "chance_boosting", "called_hit",
+                     "worldwide_gross", "actual_multiple", "actual_hit", "why"]
+
+
+def scorecard(films: pd.DataFrame, scores: pd.DataFrame, multipliers: pd.DataFrame,
+              labels: dict[str, str]) -> pd.DataFrame:
+    """One row per film: predicted chances (from `score_pitches`) against what happened.
+
+    `films` is top_five.csv, `multipliers` the output of `pushes`; `why` names each film's
+    biggest pushes with `labels`.
+    """
+    out = scores.merge(outcomes(films), on="title").merge(
+        films[["title", "budget", "worldwide_gross"]], on="title")
+    why = top_pushes(multipliers, labels)
+    out["why"] = out["title"].map(why)
+    return out[SCORECARD_COLUMNS]
+
+
 def typical_chance(model: Pipeline) -> float:
     """The predicted chance of a hit for the typical film `pushes` compares with."""
     return float(1 / (1 + np.exp(-model.named_steps["model"].intercept_[0])))

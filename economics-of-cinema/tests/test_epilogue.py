@@ -4,6 +4,7 @@ import pytest
 
 from src.analysis import OTHER
 from src.epilogue import (
+    SCORECARD_COLUMNS,
     TOP_FIVE_COLUMNS,
     final_model,
     history,
@@ -13,6 +14,7 @@ from src.epilogue import (
     pushes,
     real_money,
     score_pitches,
+    scorecard,
     top_pushes,
     typical_chance,
 )
@@ -117,3 +119,16 @@ def test_the_hand_entered_file_has_the_five_films_with_sources():
     assert sorted(films["title"]) == sorted(TOP_FIVE)
     assert films["source"].str.startswith("https://").all()
     assert (films["budget"] > 0).all() and (films["worldwide_gross"] > 0).all()
+
+
+def test_scorecard_lines_up_scores_outcomes_and_reasons(table, hand):
+    model = final_model(table, c=1.0)
+    p = pitch_table(hand, CPI, known_genres=set(table["genre"]))
+    scores = score_pitches({"chance_logistic": model, "chance_boosting": model}, p, threshold=0.4)
+    shuffled = scores.iloc[::-1]                                  # order must not matter
+    card = scorecard(hand, shuffled, pushes(model, p), {"is_franchise": "Franchise film"})
+    assert list(card.columns) == SCORECARD_COLUMNS
+    big = card.set_index("title").loc["Big Sequel"]
+    assert big["budget"] == 200e6 and big["actual_multiple"] == 2.0 and not big["actual_hit"]
+    assert big["chance_logistic"] == pytest.approx(scores.set_index("title").loc["Big Sequel", "chance_logistic"])
+    assert "Franchise film x" in big["why"]

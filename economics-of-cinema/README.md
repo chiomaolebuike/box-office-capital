@@ -180,6 +180,7 @@ box-office-capital/
     │   ├── features.py          # the pre-release modelling table for Act III
     │   ├── models.py            # Act III models: logistic regression, gradient boosting, comparison
     │   ├── epilogue.py          # scores the top five films as pitches
+    │   ├── notebook.py          # shared notebook helpers: display settings, dashboard exports
     │   └── charts.py            # the notebooks' charts, in one house style
     └── tests/                   # pytest unit tests
 ```
